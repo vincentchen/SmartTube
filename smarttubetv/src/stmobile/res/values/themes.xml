@@ -1,0 +1,32 @@
+<!-- Mobile theme definitions for stmobile flavor -->
+<resources>
+
+    <!-- Base application theme for mobile -->
+    <style name="App.Theme.Mobile" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <!-- Primary brand color. -->
+        <item name="colorPrimary">#009688</item>
+        <item name="colorPrimaryDark">#00796B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+
+        <!-- Secondary brand color. -->
+        <item name="colorSecondary">#FFC107</item>
+        <item name="colorOnSecondary">#000000</item>
+
+        <!-- Status bar color. -->
+        <item name="android:statusBarColor">#00000000</item>
+
+        <!-- Navigation bar color. -->
+        <item name="android:navigationBarColor">#000000</item>
+
+        <!-- Customize your theme here. -->
+    </style>
+
+    <!-- Mobile player theme -->
+    <style name="App.Theme.Mobile.Player" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="android:windowIsFloating">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="colorPrimary">#009688</item>
+        <item name="colorPrimaryDark">#00796B</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+    </style>

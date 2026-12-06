@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.liskovsoft.smartyoutubetv2.mobile"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-sdk tools:overrideLibrary="
+        androidx.leanback.preference,
+        androidx.recommendation,
+        androidx.leanback,
+        com.google.android.exoplayer2.ext.leanback" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <application
+        android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileApplication"
+        android:allowBackup="true"
+        android:allowAudioPlaybackCapture="true"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true"
+        android:icon="@mipmap/app_icon"
+        android:label="@string/app_name"
+        android:theme="@style/App.Theme.Mobile"
+        android:usesCleartextTraffic="true"
+        tools:node="merge">
+
+        <!-- Mobile main entry point -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileMainActivity"
+            android:exported="true"
+            android:launchMode="singleInstance"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:screenOrientation="unspecified">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Browse activity for mobile -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileBrowseActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:screenOrientation="portrait"/>
+
+        <!-- Channel activity for mobile -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileChannelActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:screenOrientation="portrait"/>
+
+        <!-- Playback activity for mobile -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobilePlaybackActivity"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:screenOrientation="unspecified"
+            android:theme="@style/App.Theme.Mobile.Player"/>
+
+    </application>
+
+</manifest>

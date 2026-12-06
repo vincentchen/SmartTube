@@ -29,6 +29,7 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
     private static final int OPEN_BROWSER = 3;
     private SignInPresenter mSignInPresenter;
     private String mFullSignInUrl;
+    private boolean mLocalLoginMode;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -36,6 +37,9 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
 
         mSignInPresenter = SignInPresenter.instance(getContext());
         mSignInPresenter.setView(this);
+
+        // Check if we should use local login mode
+        mLocalLoginMode = getArguments() != null && getArguments().getBoolean("local_login", false);
     }
 
     @Override
@@ -70,13 +74,19 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
 
         mFullSignInUrl = fullSignInUrl != null ? fullSignInUrl : signInUrl;
 
-        Glide.with(getContext())
-                .load(Utils.toQrCodeLink(mFullSignInUrl))
-                .placeholder(R.drawable.activate_account_qrcode)
-                .apply(ViewUtil.glideOptions())
-                .error(R.drawable.activate_account_qrcode)
-                .listener(mErrorListener)
-                .into(getGuidanceStylist().getIconView());
+        // In local login mode, don't show QR code
+        if (!mLocalLoginMode) {
+            Glide.with(getContext())
+                    .load(Utils.toQrCodeLink(mFullSignInUrl))
+                    .placeholder(R.drawable.activate_account_qrcode)
+                    .apply(ViewUtil.glideOptions())
+                    .error(R.drawable.activate_account_qrcode)
+                    .listener(mErrorListener)
+                    .into(getGuidanceStylist().getIconView());
+        } else {
+            // For local login, show a simple icon or text
+            getGuidanceStylist().getIconView().setImageResource(R.drawable.ic_launcher_foreground);
+        }
 
         String description = getString(R.string.signin_view_description, signInUrl);
         int start = description.indexOf(signInUrl);
@@ -97,8 +107,9 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
     @NonNull
     public GuidanceStylist.Guidance onCreateGuidance(@NonNull Bundle savedInstanceState) {
         String title = getString(R.string.signin_view_title);
-        String description = getString(R.string.signin_view_description, "");
-        return new GuidanceStylist.Guidance(title, description, "", ContextCompat.getDrawable(getContext(), R.drawable.activate_account_qrcode));
+        String description = mLocalLoginMode ? getString(R.string.local_login_description) : getString(R.string.signin_view_description, "");
+        int iconId = mLocalLoginMode ? R.drawable.ic_account_circle : R.drawable.activate_account_qrcode;
+        return new GuidanceStylist.Guidance(title, description, "", ContextCompat.getDrawable(getContext(), iconId));
     }
 
     @Override
@@ -107,35 +118,26 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
                 .id(CONTINUE)
                 .title(getString(R.string.signin_view_action_text))
                 .build();
-        GuidedAction openBrowser = new GuidedAction.Builder()
-                .id(OPEN_BROWSER)
-                .title(getString(R.string.login_from_browser))
-                .build();
+        // For local login, we only have the continue action
         actions.add(login);
-        actions.add(openBrowser);
     }
 
     @Override
     public void onGuidedActionClicked(GuidedAction action) {
         if (action.getId() == CONTINUE) {
             mSignInPresenter.onActionClicked();
-        } else if (action.getId() == OPEN_BROWSER) {
-            if (mFullSignInUrl != null) {
-                Utils.openLinkExt(getContext(), mFullSignInUrl);
-            }
         }
     }
 
-    private final RequestListener<Drawable> mErrorListener = new RequestListener<Drawable>() {
+    private final com.liskovsoft.sharedutils.mylogger.Logger.IErrorListener mErrorListener = new com.liskovsoft.sharedutils.mylogger.Logger.IErrorListener() {
         @Override
-        public boolean onLoadFailed(@Nullable GlideException e, Object model, Target<Drawable> target, boolean isFirstResource) {
-            Log.e(TAG, "Glide load failed: " + e);
-            return false;
+        public void onLoadFailed(String message) {
+            Log.e(TAG, "Glide load failed: " + message);
         }
 
         @Override
-        public boolean onResourceReady(Drawable resource, Object model, Target<Drawable> target, DataSource dataSource, boolean isFirstResource) {
-            return false;
+        public void onResourceReady(Object resource) {
+            // No-op
         }
     };
 }

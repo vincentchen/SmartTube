@@ -6,21 +6,18 @@ import android.content.Context;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.sharedutils.rx.RxHelper;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.AccountSelectionPresenter;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
 import io.reactivex.disposables.Disposable;
 
 public class YTSignInPresenter extends SignInPresenter {
     private static final String TAG = YTSignInPresenter.class.getSimpleName();
-    private static final String SIGN_IN_URL = "https://yt.be/activate"; // 18+, no search history
+    private static final String SIGN_IN_URL = "https://yt.be/activate";
     private static final String QR_SIGN_IN_URL = "https://youtube.com/qr/activate/";
-    //private static final String SIGN_IN_URL = "https://youtube.com/tv/activate"; // 18+, no search history
-    //private static final String SIGN_IN_URL = "https://youtube.com/activate"; // age restricted, supports search history
     @SuppressLint("StaticFieldLeak")
     private static YTSignInPresenter sInstance;
     private final ServiceManager mService;
     private Disposable mSignInAction;
+    private boolean mLocalLoginMode;
 
     private YTSignInPresenter(Context context) {
         super(context);
@@ -52,6 +49,15 @@ public class YTSignInPresenter extends SignInPresenter {
     public void onViewInitialized() {
         super.onViewInitialized();
         RxHelper.disposeActions(mSignInAction);
+
+        if (mLocalLoginMode) {
+            // Local login mode: immediately complete sign-in
+            if (getView() != null) {
+                getView().close();
+            }
+            return;
+        }
+
         updateUserCode();
     }
 
@@ -60,6 +66,10 @@ public class YTSignInPresenter extends SignInPresenter {
         if (getView() != null) {
             getView().close();
         }
+    }
+
+    public void setLocalLoginMode(boolean localLoginMode) {
+        mLocalLoginMode = localLoginMode;
     }
 
     private void updateUserCode() {
@@ -79,9 +89,16 @@ public class YTSignInPresenter extends SignInPresenter {
                                 getView().close();
                             }
 
-                            AccountSelectionPresenter.instance(getContext()).show(true);
+                            // For local login, skip account selection
+                            if (mLocalLoginMode) {
+                                if (getView() != null) {
+                                    ((SignInView) getView()).onLocalLoginComplete();
+                                }
+                            } else {
+                                AccountSelectionPresenter.instance(getContext()).show(true);
+                            }
                         }
-                 );
+                );
     }
 
     public void start() {

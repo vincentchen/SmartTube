@@ -177,6 +177,16 @@ android {
                 abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86'
             }
         }
+        stmobile {
+            applicationId "com.liskovsoft.smartyoutubetv2.mobile"
+            minSdkVersion 21
+            targetSdkVersion project.properties.compileSdkVersion
+
+            // The content of Universal apk
+            ndk {
+                abiFilters 'armeabi-v7a', 'arm64-v8a'
+            }
+        }
     }
 }
 

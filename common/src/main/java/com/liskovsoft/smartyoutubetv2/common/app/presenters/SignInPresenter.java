@@ -8,10 +8,9 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 
 public class SignInPresenter extends BasePresenter<SignInView> {
     private static final String TAG = SignInPresenter.class.getSimpleName();
+
     @SuppressLint("StaticFieldLeak")
     private static SignInPresenter sInstance;
-    private SignInPresenter mPresenter;
-    private boolean mIsWaiting;
 
     protected SignInPresenter(Context context) {
         super(context);
@@ -27,10 +26,6 @@ public class SignInPresenter extends BasePresenter<SignInView> {
         return sInstance;
     }
 
-    public void unhold() {
-        sInstance = null;
-    }
-
     @Override
     public void onViewDestroyed() {
         super.onViewDestroyed();
@@ -44,37 +39,31 @@ public class SignInPresenter extends BasePresenter<SignInView> {
             return;
         }
 
-        if (YTSignInPresenter.instance(getContext()).isWaiting()) {
-            mPresenter = YTSignInPresenter.instance(getContext());
-        } else if (GoogleSignInPresenter.instance(getContext()).isWaiting()) {
-            mPresenter = GoogleSignInPresenter.instance(getContext());
+        // For local login, immediately complete the sign-in process
+        if (getView() != null) {
+            getView().close();
         }
-
-        if (mPresenter == null) {
-            mPresenter = YTSignInPresenter.instance(getContext());
-            //throw new IllegalStateException("At least one nested sign in presenter should be initialized.");
-        }
-
-        mPresenter.setView(getView());
-        mPresenter.onViewInitialized();
     }
 
     public void onActionClicked() {
-        if (mPresenter != null) {
-            mPresenter.onActionClicked();
+        if (getView() != null) {
+            getView().close();
         }
     }
 
     private void doWait(boolean doWait) {
-        mIsWaiting = doWait;
+        // No-op for local login
     }
 
     protected final boolean isWaiting() {
-        return mIsWaiting;
+        return false;
     }
 
     public void start() {
         getViewManager().startView(SignInView.class);
-        doWait(true);
+        // For local login, immediately complete
+        if (getView() != null) {
+            getView().close();
+        }
     }
 }
