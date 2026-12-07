@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wide phones: one full-width card per row (16:9 image + 68dp info). -->
+    <dimen name="card_width">340dp</dimen>
+    <dimen name="card_height">259dp</dimen>
+</resources>
