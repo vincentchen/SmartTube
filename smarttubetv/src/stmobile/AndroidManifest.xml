@@ -16,57 +16,30 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <!-- The original SplashActivity stays the single launcher: it initializes the
+         shared app state and routes to BrowseView, which the mobile build maps to
+         the phone browse screen. Only the two phone-rendered screens are added here,
+         each with its own AppCompat theme. -->
     <application
         android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileApplication"
-        android:allowBackup="true"
-        android:allowAudioPlaybackCapture="true"
-        android:hardwareAccelerated="true"
-        android:icon="@mipmap/app_icon"
-        android:label="@string/app_name"
-        android:largeHeap="true"
-        android:theme="@style/App.Theme.Mobile"
-        android:usesCleartextTraffic="true"
         tools:node="merge"
-        tools:replace="android:name,android:theme">
+        tools:replace="android:name">
 
-        <!-- Drop the TV launcher activities from the mobile build, so the phone shows
-             a single SmartTube icon instead of two launcher entries. -->
-        <activity
-            android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity"
-            tools:node="remove" />
-
-        <activity-alias
-            android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivityAlt"
-            tools:node="remove" />
-
-        <!-- Mobile launcher -->
-        <activity
-            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileMainActivity"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
-            android:exported="true"
-            android:launchMode="singleTop"
-            android:screenOrientation="portrait">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-        </activity>
-
-        <!-- Phone-friendly browse screen -->
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileBrowseActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
             android:exported="false"
             android:launchMode="singleTop"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="portrait"
+            android:theme="@style/App.Theme.Mobile" />
 
-        <!-- Local (on-device) sign-in -->
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileSignInActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
             android:exported="false"
             android:launchMode="singleTop"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="portrait"
+            android:theme="@style/App.Theme.Mobile" />
 
     </application>
 

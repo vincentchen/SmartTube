@@ -2,47 +2,64 @@ package com.liskovsoft.smartyoutubetv2.mobile;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 
-import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
-import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
-import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.BrowseSection;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.SettingsItem;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
-import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
+import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
-
-import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.disposables.CompositeDisposable;
-import io.reactivex.schedulers.Schedulers;
+import java.util.Map;
 
 /**
- * Phone home screen: account header, category chips and a full-width video card list
- * with pull-to-refresh. Tapping a card opens the video in the app's own playback screen
- * ({@link PlaybackPresenter}).
+ * Phone adaptation of the original browse screen.
+ * <p>
+ * This activity implements the very same {@link BrowseView} contract as the TV
+ * browse fragment and is driven by the original {@link BrowsePresenter}: sections,
+ * groups, sign-in state, playback queue and pagination all go through the shared
+ * logic. Only the rendering is phone-sized (section chips on top, one flat card list
+ * below). Because Splash and playback return through the ViewManager to this screen,
+ * returning from playback lands back on this list with the account state intact.
  */
-public class MobileBrowseActivity extends AppCompatActivity {
-    private final CompositeDisposable mDisposable = new CompositeDisposable();
-
-    private MobileVideoAdapter mAdapter;
+public class MobileBrowseActivity extends AppCompatActivity implements BrowseView {
+    private BrowsePresenter mBrowsePresenter;
+    private MobileSectionAdapter mAdapter;
+    private MobileCategoryAdapter mChipsAdapter;
+    private RecyclerView mRecyclerView;
     private SwipeRefreshLayout mSwipeRefresh;
     private View mProgress;
     private View mErrorContainer;
     private TextView mError;
+    private Button mRetryButton;
     private Button mAccountButton;
 
-    /** Currently selected category; {@code null} means the recommended ("For you") feed. */
-    @Nullable
-    private MediaGroup mCurrentGroup;
+    private final List<BrowseSection> mSections = new ArrayList<>();
+    private final Map<Integer, VideoGroup> mVideoGroups = new HashMap<>();
+    private final Map<Integer, SettingsGroup> mSettingsGroups = new HashMap<>();
+    private final List<Object> mFlatItems = new ArrayList<>();
+    private final List<Integer> mHeaderPositions = new ArrayList<>();
+
+    private int mFocusedSectionIndex = -1;
+    private boolean mProgressShowing;
+    private Video mLastPaginatedVideo;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,44 +70,72 @@ public class MobileBrowseActivity extends AppCompatActivity {
         mProgress = findViewById(R.id.progress);
         mErrorContainer = findViewById(R.id.errorContainer);
         mError = findViewById(R.id.error);
+        mRetryButton = findViewById(R.id.btnRetry);
         mAccountButton = findViewById(R.id.btnAccount);
         mSwipeRefresh = findViewById(R.id.swipeRefresh);
+        mRecyclerView = findViewById(R.id.recyclerView);
 
-        RecyclerView list = findViewById(R.id.recyclerView);
-        list.setLayoutManager(new LinearLayoutManager(this));
+        mAdapter = new MobileSectionAdapter(this, new MobileSectionAdapter.OnItemClickListener() {
+            @Override
+            public void onVideoClick(Video video) {
+                mBrowsePresenter.onVideoItemClicked(video);
+            }
 
-        mAdapter = new MobileVideoAdapter(this, this::openVideo);
-        list.setAdapter(mAdapter);
+            @Override
+            public void onVideoLongClick(Video video) {
+                mBrowsePresenter.onVideoItemLongClicked(video);
+            }
+        });
+        mRecyclerView.setLayoutManager(new LinearLayoutManager(this));
+        mRecyclerView.setAdapter(mAdapter);
+        mRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+            @Override
+            public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+                onListScrolled();
+            }
+        });
 
         RecyclerView chips = findViewById(R.id.chipsRecyclerView);
         chips.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
-        chips.setAdapter(new MobileCategoryAdapter(this, group -> {
-            mCurrentGroup = group;
-            loadCurrent();
-        }));
-
-        Button retryButton = findViewById(R.id.btnRetry);
-        if (retryButton != null) {
-            retryButton.setOnClickListener(v -> loadCurrent());
-        }
+        mChipsAdapter = new MobileCategoryAdapter(this, this::focusSectionByIndex);
+        chips.setAdapter(mChipsAdapter);
 
         if (mAccountButton != null) {
-            mAccountButton.setOnClickListener(v ->
-                    startActivity(new Intent(this, MobileSignInActivity.class)));
+            mAccountButton.setOnClickListener(v -> YTSignInPresenter.instance(this).start());
         }
 
         if (mSwipeRefresh != null) {
-            mSwipeRefresh.setOnRefreshListener(this::loadCurrent);
+            mSwipeRefresh.setOnRefreshListener(() -> mBrowsePresenter.refresh());
         }
 
-        loadCurrent();
-        loadCategories();
+        mBrowsePresenter = BrowsePresenter.instance(this);
+        mBrowsePresenter.setView(this);
+        mBrowsePresenter.onViewInitialized();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
 
+        mBrowsePresenter.onViewResumed();
+        updateAccountButton();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+
+        mBrowsePresenter.onViewPaused();
+    }
+
+    @Override
+    protected void onDestroy() {
+        mBrowsePresenter.onViewDestroyed();
+
+        super.onDestroy();
+    }
+
+    private void updateAccountButton() {
         if (mAccountButton != null) {
             boolean signed = YouTubeServiceManager.instance().getSignInService().isSigned();
             mAccountButton.setText(signed
@@ -99,102 +144,278 @@ public class MobileBrowseActivity extends AppCompatActivity {
         }
     }
 
-    private void openVideo(MediaItem item) {
-        if (item == null) {
+    // BrowseView implementation (original contract, phone rendering)
+
+    @Override
+    public void addSection(int index, BrowseSection section) {
+        if (section == null) {
             return;
         }
 
-        PlaybackPresenter.instance(this).openVideo(Video.from(item));
+        removeSectionInternal(section);
+
+        int insertAt = index >= 0 && index < mSections.size() ? index : mSections.size();
+        mSections.add(insertAt, section);
+        rebuild();
     }
 
-    private void loadCurrent() {
-        setLoading(true);
-
-        if (mCurrentGroup == null) {
-            loadRecommended();
-        } else {
-            loadGroup(mCurrentGroup);
-        }
-    }
-
-    private void loadRecommended() {
-        mDisposable.add(
-                YouTubeServiceManager.instance().getContentService().getRecommendedObserve()
-                        .subscribeOn(Schedulers.io())
-                        .observeOn(AndroidSchedulers.mainThread())
-                        .subscribe(group -> onGroupLoaded(group.getMediaItems()),
-                                this::onLoadError));
-    }
-
-    private void loadGroup(MediaGroup group) {
-        List<MediaItem> items = group.getMediaItems();
-
-        if (items != null && !items.isEmpty()) {
-            onGroupLoaded(items);
+    @Override
+    public void removeSection(BrowseSection section) {
+        if (section == null) {
             return;
         }
 
-        mDisposable.add(
-                YouTubeServiceManager.instance().getContentService().continueGroupObserve(group)
-                        .subscribeOn(Schedulers.io())
-                        .observeOn(AndroidSchedulers.mainThread())
-                        .subscribe(continued -> onGroupLoaded(continued.getMediaItems()),
-                                this::onLoadError));
+        removeSectionInternal(section);
+        rebuild();
     }
 
-    private void loadCategories() {
-        mDisposable.add(
-                YouTubeServiceManager.instance().getContentService().getTrendingObserve()
-                        .subscribeOn(Schedulers.io())
-                        .observeOn(AndroidSchedulers.mainThread())
-                        .subscribe(groups -> {
-                            RecyclerView chips = findViewById(R.id.chipsRecyclerView);
-                            if (chips != null && chips.getAdapter() instanceof MobileCategoryAdapter) {
-                                ((MobileCategoryAdapter) chips.getAdapter()).setGroups(groups);
-                            }
-                        }, error -> {
-                            // Categories are optional: keep the recommended feed working.
-                        }));
-    }
-
-    private void onGroupLoaded(@Nullable List<MediaItem> items) {
-        setLoading(false);
-        mAdapter.setItems(items);
-
-        if (items == null || items.isEmpty()) {
-            showError(getString(R.string.mobile_home_empty));
-        } else {
-            mErrorContainer.setVisibility(View.GONE);
+    private void removeSectionInternal(BrowseSection section) {
+        for (int i = 0; i < mSections.size(); i++) {
+            if (mSections.get(i).getId() == section.getId()) {
+                mSections.remove(i);
+                break;
+            }
         }
+        mVideoGroups.remove(section.getId());
+        mSettingsGroups.remove(section.getId());
     }
 
-    private void onLoadError(Throwable error) {
-        setLoading(false);
-
-        if (mAdapter.getItemCount() == 0) {
-            showError(error.getMessage());
-        }
+    @Override
+    public void removeAllSections() {
+        mSections.clear();
+        mVideoGroups.clear();
+        mSettingsGroups.clear();
+        mFocusedSectionIndex = -1;
+        rebuild();
     }
 
-    private void showError(String message) {
-        mErrorContainer.setVisibility(View.VISIBLE);
-        mError.setText(message);
-    }
-
-    private void setLoading(boolean loading) {
-        if (mSwipeRefresh != null && mSwipeRefresh.isRefreshing()) {
-            mSwipeRefresh.setRefreshing(false);
+    @Override
+    public void selectSection(int index, boolean focusOnContent) {
+        if (index < 0 || index >= mSections.size()) {
+            return;
         }
 
-        if (mProgress != null) {
-            mProgress.setVisibility(loading && mAdapter != null && mAdapter.getItemCount() == 0
-                    ? View.VISIBLE : View.GONE);
+        scrollToSection(index);
+        focusSectionInternal(index);
+    }
+
+    @Override
+    public void updateSection(VideoGroup group) {
+        if (group == null || group.getSection() == null) {
+            return;
+        }
+
+        mVideoGroups.put(group.getSection().getId(), group);
+        hideErrorIfContentPresent();
+        rebuild();
+    }
+
+    @Override
+    public void updateSection(SettingsGroup group) {
+        if (group == null || group.getCategory() == null) {
+            return;
+        }
+
+        mSettingsGroups.put(group.getCategory().getId(), group);
+        hideErrorIfContentPresent();
+        rebuild();
+    }
+
+    @Override
+    public void clearSection(BrowseSection section) {
+        if (section == null) {
+            return;
+        }
+
+        mVideoGroups.remove(section.getId());
+        mSettingsGroups.remove(section.getId());
+        rebuild();
+    }
+
+    @Override
+    public void selectSectionItem(int index) {
+        int sectionIndex = Math.max(mFocusedSectionIndex, 0);
+        int headerPos = sectionIndex < mHeaderPositions.size() ? mHeaderPositions.get(sectionIndex) : -1;
+
+        if (headerPos >= 0) {
+            int target = Math.min(headerPos + 1 + Math.max(index, 0), mFlatItems.size() - 1);
+            if (target >= 0) {
+                mRecyclerView.scrollToPosition(target);
+            }
         }
     }
 
     @Override
-    protected void onDestroy() {
-        mDisposable.dispose();
-        super.onDestroy();
+    public void selectSectionItem(Video item) {
+        if (item == null) {
+            return;
+        }
+
+        for (int i = 0; i < mFlatItems.size(); i++) {
+            Object flat = mFlatItems.get(i);
+            if (flat instanceof Video && ((Video) flat) == item) {
+                mRecyclerView.scrollToPosition(i);
+                return;
+            }
+        }
+    }
+
+    @Override
+    public void showError(ErrorFragmentData data) {
+        if (data == null) {
+            return;
+        }
+
+        mErrorContainer.setVisibility(View.VISIBLE);
+        mError.setText(data.getMessage());
+
+        if (mRetryButton != null) {
+            mRetryButton.setText(!TextUtils.isEmpty(data.getActionText())
+                    ? data.getActionText()
+                    : getString(R.string.mobile_signin_retry));
+            mRetryButton.setOnClickListener(v -> {
+                mErrorContainer.setVisibility(View.GONE);
+                data.onAction();
+            });
+        }
+    }
+
+    private void hideErrorIfContentPresent() {
+        if (!mVideoGroups.isEmpty() || !mSettingsGroups.isEmpty()) {
+            mErrorContainer.setVisibility(View.GONE);
+        }
+    }
+
+    @Override
+    public void showProgressBar(boolean show) {
+        mProgressShowing = show;
+
+        if (mProgress != null) {
+            mProgress.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+
+        if (mSwipeRefresh != null && !show) {
+            mSwipeRefresh.setRefreshing(false);
+        }
+    }
+
+    @Override
+    public boolean isProgressBarShowing() {
+        return mProgressShowing;
+    }
+
+    @Override
+    public void focusOnContent() {
+        // Touch UI has no D-pad focus to restore.
+    }
+
+    @Override
+    public boolean isEmpty() {
+        return mFlatItems.isEmpty();
+    }
+
+    @Override
+    public void updateBadge() {
+        // TV sidebar badge; not applicable on the phone layout.
+    }
+
+    // Rendering internals
+
+    private void rebuild() {
+        mFlatItems.clear();
+        mHeaderPositions.clear();
+
+        List<String> titles = new ArrayList<>();
+
+        for (BrowseSection section : mSections) {
+            titles.add(section.getTitle() != null ? section.getTitle() : "");
+
+            mHeaderPositions.add(mFlatItems.size());
+            mFlatItems.add(section);
+
+            VideoGroup videoGroup = mVideoGroups.get(section.getId());
+            if (videoGroup != null && videoGroup.getVideos() != null) {
+                mFlatItems.addAll(videoGroup.getVideos());
+                continue;
+            }
+
+            SettingsGroup settingsGroup = mSettingsGroups.get(section.getId());
+            if (settingsGroup != null && settingsGroup.getItems() != null) {
+                mFlatItems.addAll(settingsGroup.getItems());
+            }
+        }
+
+        mChipsAdapter.setTitles(titles);
+        if (mFocusedSectionIndex >= 0) {
+            mChipsAdapter.setSelectedPosition(Math.min(mFocusedSectionIndex, titles.size() - 1));
+        }
+
+        mAdapter.setItems(new ArrayList<>(mFlatItems));
+    }
+
+    private void focusSectionByIndex(int index) {
+        scrollToSection(index);
+        focusSectionInternal(index);
+    }
+
+    private void focusSectionInternal(int index) {
+        if (index < 0 || index >= mSections.size()) {
+            return;
+        }
+
+        mChipsAdapter.setSelectedPosition(index);
+
+        if (index != mFocusedSectionIndex) {
+            mFocusedSectionIndex = index;
+            mBrowsePresenter.onSectionFocused(mSections.get(index).getId());
+        }
+    }
+
+    private void scrollToSection(int index) {
+        if (index < 0 || index >= mHeaderPositions.size()) {
+            return;
+        }
+
+        mRecyclerView.scrollToPosition(mHeaderPositions.get(index));
+    }
+
+    private void onListScrolled() {
+        LinearLayoutManager layoutManager = (LinearLayoutManager) mRecyclerView.getLayoutManager();
+        if (layoutManager == null) {
+            return;
+        }
+
+        int firstVisible = layoutManager.findFirstVisibleItemPosition();
+        int lastVisible = layoutManager.findLastVisibleItemPosition();
+
+        // Focus the section whose header is at (or above) the first visible item,
+        // mirroring the TV sidebar focus change that loads the section lazily.
+        int currentSection = -1;
+        for (int i = 0; i < mHeaderPositions.size(); i++) {
+            if (mHeaderPositions.get(i) <= firstVisible) {
+                currentSection = i;
+            } else {
+                break;
+            }
+        }
+
+        if (currentSection >= 0 && currentSection != mFocusedSectionIndex) {
+            focusSectionInternal(currentSection);
+        }
+
+        // Pagination: continue the group of the last video when reaching the end.
+        if (lastVisible >= mFlatItems.size() - 2 && lastVisible >= 0) {
+            for (int i = Math.min(lastVisible, mFlatItems.size() - 1); i >= 0; i--) {
+                Object item = mFlatItems.get(i);
+                if (item instanceof Video) {
+                    Video video = (Video) item;
+                    if (video != mLastPaginatedVideo) {
+                        mLastPaginatedVideo = video;
+                        mBrowsePresenter.onScrollEnd(video);
+                    }
+                    break;
+                }
+            }
+        }
     }
 }

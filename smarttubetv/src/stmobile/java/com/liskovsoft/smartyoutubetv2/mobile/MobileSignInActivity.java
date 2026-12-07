@@ -3,9 +3,8 @@ package com.liskovsoft.smartyoutubetv2.mobile;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.View;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
@@ -15,37 +14,32 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.liskovsoft.mediaserviceinterfaces.SignInService;
 import com.liskovsoft.sharedutils.mylogger.Log;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 import com.liskovsoft.smartyoutubetv2.tv.R;
-import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
-
-import io.reactivex.android.schedulers.AndroidSchedulers;
-import io.reactivex.disposables.Disposable;
-import io.reactivex.schedulers.Schedulers;
 
 /**
- * Local (on-device) sign-in for the mobile build.
+ * Phone rendering of the original sign-in screen.
  * <p>
- * Unlike the TV flow, which shows a QR code for a second device to scan, this screen asks
- * the sign-in service for a device code and opens the activation page
- * ({@code https://yt.be/activate}, the same page used by the TV build) right here in a
- * WebView. The user signs in with their Google account on this device and enters the code.
- * The service keeps polling in the background ({@code signInObserve()}); as soon as the
- * activation completes, this screen automatically continues to {@link MobileBrowseActivity}.
+ * Implements the same {@link SignInView} contract as the TV sign-in fragment and is
+ * driven by the original sign-in presenters. Instead of showing a QR code for a second
+ * device, it displays the device code and opens the activation page in a WebView on this
+ * device (local sign-in). When activation completes, the presenter calls {@link #close()}
+ * and the user returns to the browse screen with the account signed in; a browser
+ * fallback button mirrors the original "login from browser" action.
  */
-public class MobileSignInActivity extends AppCompatActivity {
+public class MobileSignInActivity extends AppCompatActivity implements SignInView {
     private static final String TAG = MobileSignInActivity.class.getSimpleName();
-    private static final String ACTIVATE_URL = "https://yt.be/activate";
 
+    private SignInPresenter mSignInPresenter;
     private WebView mWebView;
     private TextView mCode;
     private TextView mStatus;
     private ProgressBar mProgress;
     private Button mRetryButton;
-    private Disposable mSignInAction;
+    private String mSignInUrl;
     private boolean mActivationPageLoaded;
-    private boolean mFinished;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -62,73 +56,71 @@ public class MobileSignInActivity extends AppCompatActivity {
 
         mWebView.getSettings().setJavaScriptEnabled(true);
         mWebView.getSettings().setDomStorageEnabled(true);
-        mWebView.setWebViewClient(new WebViewClient() {
-            @Override
-            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                Log.e(TAG, "WebView error: %s", error.getDescription());
-            }
-        });
+        mWebView.setWebViewClient(new WebViewClient());
 
         if (browserButton != null) {
             browserButton.setOnClickListener(v -> openInBrowser());
         }
 
         if (mRetryButton != null) {
-            mRetryButton.setOnClickListener(v -> startSignIn());
+            mRetryButton.setOnClickListener(v -> {
+                mRetryButton.setVisibility(View.GONE);
+                mProgress.setVisibility(View.VISIBLE);
+                mActivationPageLoaded = false;
+                mSignInPresenter.onViewInitialized();
+            });
         }
 
-        startSignIn();
+        mSignInPresenter = SignInPresenter.instance(this);
+        mSignInPresenter.setView(this);
+        mSignInPresenter.onViewInitialized();
     }
 
-    private void startSignIn() {
-        disposeAction();
+    @Override
+    public void showCode(String userCode, String signInUrl) {
+        showCodeInternal(userCode, signInUrl);
+    }
 
+    @Override
+    public void showCode(String userCode, String signInUrl, String fullSignInUrl) {
+        // Local sign-in: use the plain activation page, not the QR link.
+        showCodeInternal(userCode, signInUrl);
+    }
+
+    private void showCodeInternal(String userCode, String signInUrl) {
+        mProgress.setVisibility(View.GONE);
+
+        if (TextUtils.isEmpty(signInUrl)) {
+            // The presenter reports errors through showCode(message, "").
+            Log.e(TAG, "Sign-in error: %s", userCode);
+            mCode.setText("");
+            mStatus.setText(userCode);
+            mRetryButton.setVisibility(View.VISIBLE);
+            return;
+        }
+
+        mSignInUrl = signInUrl;
+        mCode.setText(userCode);
+        mStatus.setText(R.string.mobile_signin_enter_code);
         mRetryButton.setVisibility(View.GONE);
-        mProgress.setVisibility(View.VISIBLE);
-        mStatus.setText(R.string.mobile_signin_waiting_code);
-        mCode.setText("");
 
-        SignInService signInService = YouTubeServiceManager.instance().getSignInService();
+        if (!mActivationPageLoaded) {
+            mActivationPageLoaded = true;
+            mWebView.loadUrl(signInUrl);
+        }
+    }
 
-        mSignInAction = signInService.signInObserve()
-                .subscribeOn(Schedulers.io())
-                .observeOn(AndroidSchedulers.mainThread())
-                .subscribe(
-                        userCode -> {
-                            mProgress.setVisibility(View.GONE);
-                            mCode.setText(userCode);
-                            mStatus.setText(R.string.mobile_signin_enter_code);
-
-                            if (!mActivationPageLoaded) {
-                                mActivationPageLoaded = true;
-                                mWebView.loadUrl(ACTIVATE_URL);
-                            }
-                        },
-                        error -> {
-                            Log.e(TAG, "Sign in error: %s", error.getMessage());
-                            mProgress.setVisibility(View.GONE);
-                            mStatus.setText(error.getMessage());
-                            mRetryButton.setVisibility(View.VISIBLE);
-                        },
-                        () -> {
-                            // Activation finished on this device: continue automatically.
-                            if (mFinished) {
-                                return;
-                            }
-                            mFinished = true;
-
-                            mProgress.setVisibility(View.GONE);
-                            Toast.makeText(this, R.string.mobile_signin_success, Toast.LENGTH_SHORT).show();
-
-                            Intent intent = new Intent(this, MobileBrowseActivity.class);
-                            intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-                            startActivity(intent);
-                            finish();
-                        });
+    @Override
+    public void close() {
+        finish();
     }
 
     private void openInBrowser() {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(ACTIVATE_URL));
+        if (TextUtils.isEmpty(mSignInUrl)) {
+            return;
+        }
+
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(mSignInUrl));
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
 
         if (intent.resolveActivity(getPackageManager()) != null) {
@@ -138,16 +130,11 @@ public class MobileSignInActivity extends AppCompatActivity {
         }
     }
 
-    private void disposeAction() {
-        if (mSignInAction != null && !mSignInAction.isDisposed()) {
-            mSignInAction.dispose();
-        }
-        mSignInAction = null;
-    }
-
     @Override
     protected void onDestroy() {
-        disposeAction();
+        if (mSignInPresenter != null) {
+            mSignInPresenter.onViewDestroyed();
+        }
 
         if (mWebView != null) {
             mWebView.stopLoading();

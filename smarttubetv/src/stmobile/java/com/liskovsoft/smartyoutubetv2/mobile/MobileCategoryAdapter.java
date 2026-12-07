@@ -3,7 +3,6 @@ package com.liskovsoft.smartyoutubetv2.mobile;
 import android.content.Context;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
@@ -11,42 +10,54 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.liskovsoft.mediaserviceinterfaces.data.MediaGroup;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Horizontal category chips shown above the phone browse list.
- * <p>
- * Position 0 is the pseudo "For you" entry (a {@code null} group, meaning the recommended
- * feed); every other position wraps one trending {@link MediaGroup}.
+ * Horizontal section chips shown above the phone browse list. One chip per original
+ * browse section; tapping a chip scrolls to that section and focuses it in the presenter.
  */
 public class MobileCategoryAdapter extends RecyclerView.Adapter<MobileCategoryAdapter.ViewHolder> {
-    public interface OnCategoryClickListener {
-        void onCategoryClick(MediaGroup group); // null = For you / recommended
+    public interface OnChipClickListener {
+        void onChipClick(int sectionIndex);
     }
 
     private final Context mContext;
-    private final List<MediaGroup> mGroups = new ArrayList<>();
-    private final OnCategoryClickListener mListener;
-    private int mSelectedPosition = 0;
+    private final List<String> mTitles = new ArrayList<>();
+    private final OnChipClickListener mListener;
+    private int mSelectedPosition = -1;
 
-    public MobileCategoryAdapter(Context context, OnCategoryClickListener listener) {
+    public MobileCategoryAdapter(Context context, OnChipClickListener listener) {
         mContext = context;
         mListener = listener;
     }
 
-    public void setGroups(List<MediaGroup> groups) {
-        mGroups.clear();
+    public void setTitles(List<String> titles) {
+        mTitles.clear();
 
-        if (groups != null) {
-            mGroups.addAll(groups);
+        if (titles != null) {
+            mTitles.addAll(titles);
         }
 
-        mSelectedPosition = 0;
         notifyDataSetChanged();
+    }
+
+    public void setSelectedPosition(int position) {
+        if (position == mSelectedPosition) {
+            return;
+        }
+
+        int previous = mSelectedPosition;
+        mSelectedPosition = position;
+
+        if (previous >= 0 && previous < mTitles.size()) {
+            notifyItemChanged(previous);
+        }
+        if (position >= 0 && position < mTitles.size()) {
+            notifyItemChanged(position);
+        }
     }
 
     @NonNull
@@ -62,7 +73,7 @@ public class MobileCategoryAdapter extends RecyclerView.Adapter<MobileCategoryAd
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         boolean selected = position == mSelectedPosition;
 
-        holder.mLabel.setText(getLabel(position));
+        holder.mLabel.setText(mTitles.get(position));
         holder.mLabel.setBackgroundResource(selected
                 ? R.drawable.mobile_chip_selected
                 : R.drawable.mobile_chip_unselected);
@@ -72,19 +83,7 @@ public class MobileCategoryAdapter extends RecyclerView.Adapter<MobileCategoryAd
 
     @Override
     public int getItemCount() {
-        return mGroups.size() + 1; // +1 for the "For you" pseudo category
-    }
-
-    private String getLabel(int position) {
-        if (position == 0) {
-            return mContext.getString(R.string.mobile_category_for_you);
-        }
-
-        String title = mGroups.get(position - 1).getTitle();
-
-        return TextUtils.isEmpty(title)
-                ? mContext.getString(R.string.mobile_category_for_you)
-                : title;
+        return mTitles.size();
     }
 
     class ViewHolder extends RecyclerView.ViewHolder {
@@ -96,17 +95,8 @@ public class MobileCategoryAdapter extends RecyclerView.Adapter<MobileCategoryAd
 
             view.setOnClickListener(v -> {
                 int position = getAdapterPosition();
-                if (position == RecyclerView.NO_POSITION || position == mSelectedPosition) {
-                    return;
-                }
-
-                int previous = mSelectedPosition;
-                mSelectedPosition = position;
-                notifyItemChanged(previous);
-                notifyItemChanged(position);
-
-                if (mListener != null) {
-                    mListener.onCategoryClick(position == 0 ? null : mGroups.get(position - 1));
+                if (position != RecyclerView.NO_POSITION && mListener != null) {
+                    mListener.onChipClick(position);
                 }
             });
         }
