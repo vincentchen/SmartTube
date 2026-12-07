@@ -2,21 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The mobile flavor runs the original app flow unchanged (SplashActivity as the
-         single launcher, original browse/playback/sign-in screens). Only the
-         application class is swapped (Chinese locale + crash log) and the browse
-         screen is locked to portrait; phone adaptation itself is done with
-         resource overrides in res/values/dimens.xml. -->
+    <!-- Original flow stays intact (SplashActivity as the single launcher, original
+         playback/sign-in screens). The only added screen is the phone copy of the
+         original browse activity, skinny-adapted via stmobile resources. -->
     <application
         android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileApplication"
         tools:node="merge"
         tools:replace="android:name">
 
         <activity
-            android:name="com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity"
-            android:screenOrientation="portrait"
-            tools:node="merge"
-            tools:replace="android:screenOrientation" />
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.browse.MobileBrowseActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait" />
 
     </application>
 

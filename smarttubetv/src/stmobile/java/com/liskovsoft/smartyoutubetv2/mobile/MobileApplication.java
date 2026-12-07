@@ -1,15 +1,29 @@
 package com.liskovsoft.smartyoutubetv2.mobile;
 
 import android.content.ContentValues;
-import android.content.Context;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
 import android.provider.MediaStore;
 
-import com.liskovsoft.sharedutils.locale.LocaleContextWrapperAlt;
+import com.liskovsoft.sharedutils.locale.LocaleUpdater;
+import com.liskovsoft.smartyoutubetv2.common.app.views.AppDialogView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelUploadsView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
+import com.liskovsoft.smartyoutubetv2.common.app.views.WebBrowserView;
 import com.liskovsoft.smartyoutubetv2.common.prefs.RemoteControlData;
+import com.liskovsoft.smartyoutubetv2.mobile.browse.MobileBrowseActivity;
+import com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelActivity;
+import com.liskovsoft.smartyoutubetv2.tv.ui.channeluploads.ChannelUploadsActivity;
+import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.AppDialogActivity;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.main.MainApplication;
+import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.SearchTagsActivity;
+import com.liskovsoft.smartyoutubetv2.tv.ui.webbrowser.WebBrowserActivity;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -24,29 +38,59 @@ import java.util.Locale;
 /**
  * Mobile application entry point.
  * <p>
- * The mobile flavor uses the original app flow as-is (Splash -> original browse ->
- * original playback/sign-in); only resources such as dimens are adapted for phones in
- * the stmobile source set. On top of the shared initialization this class forces the
- * Simplified Chinese locale, disables the TV "finish app on cast disconnect" behavior
- * (which looks like random minimizing on a phone), and installs crash logging that
- * writes uncaught exceptions to a text file the user can retrieve from the phone.
+ * Reuses the common initialization performed by {@link MainApplication} (which also loads
+ * the persisted accounts for the original flow), re-points the ViewManager at the phone
+ * screens (original splash initializes the app; browse/sign-in render with phone layouts;
+ * playback returns to the phone browse screen), forces the Simplified Chinese locale via
+ * the shared locale preference (applied by the original activities themselves), disables
+ * the TV "finish app on cast disconnect" behavior, and installs crash logging to a text
+ * file the user can retrieve from the phone.
+ * <p>
+ * NOTE: never wrap the Application base context here. The system casts the application
+ * context to ContextImpl when instantiating manifest broadcast receivers, so a wrapped
+ * context crashes the process whenever such a receiver fires.
  */
 public class MobileApplication extends MainApplication {
-    private static final String DEFAULT_LANGUAGE = "zh";
     private static final String CRASH_LOG_FILE = "smarttube-crash-log.txt";
-
-    @Override
-    protected void attachBaseContext(Context base) {
-        super.attachBaseContext(LocaleContextWrapperAlt.wrap(base, DEFAULT_LANGUAGE));
-    }
 
     @Override
     public void onCreate() {
         super.onCreate();
 
+        forceChineseLocale();
+
+        // The TV flow can move the whole task to the background when a cast/remote
+        // connection drops. On a phone that reads as the app randomly minimizing
+        // itself, so keep that behavior off in the mobile flavor.
         RemoteControlData.instance(this).enableFinishOnDisconnect(false);
 
         installCrashLogging();
+
+        ViewManager viewManager = ViewManager.instance(this);
+
+        viewManager.setRoot(MobileBrowseActivity.class);
+        viewManager.register(BrowseView.class, MobileBrowseActivity.class);
+        viewManager.register(PlaybackView.class, PlaybackActivity.class, MobileBrowseActivity.class);
+        // SignInView intentionally keeps the original registration from
+        // MainApplication: sign-in (including the 本机登录 action on the original
+        // sign-in page) runs through the existing flow unchanged.
+        viewManager.register(SearchView.class, SearchTagsActivity.class, MobileBrowseActivity.class);
+        viewManager.register(ChannelView.class, ChannelActivity.class, MobileBrowseActivity.class);
+        viewManager.register(ChannelUploadsView.class, ChannelUploadsActivity.class, MobileBrowseActivity.class);
+        viewManager.register(AppDialogView.class, AppDialogActivity.class, MobileBrowseActivity.class);
+        viewManager.register(WebBrowserView.class, WebBrowserActivity.class, MobileBrowseActivity.class);
+    }
+
+    /**
+     * Forces Simplified Chinese through the shared locale preference. The original
+     * activities apply the saved locale to their own base context, so the application
+     * context itself stays a plain ContextImpl (required by broadcast receivers).
+     */
+    private void forceChineseLocale() {
+        LocaleUpdater updater = new LocaleUpdater(this);
+        updater.setPreferredLanguage("zh");
+        updater.setPreferredCountry("CN");
+        LocaleUpdater.clearCache();
     }
 
     /**
