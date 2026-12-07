@@ -16,4 +16,8 @@
     <string name="mobile_category_for_you">推荐</string>
     <string name="mobile_label_live">直播</string>
     <string name="mobile_home_empty">暂无视频，下拉刷新或点重试。</string>
+    <string name="mobile_nav_home">首页</string>
+    <string name="mobile_nav_shorts">短视频</string>
+    <string name="mobile_nav_subscriptions">订阅</string>
+    <string name="mobile_nav_you">设置</string>
 </resources>

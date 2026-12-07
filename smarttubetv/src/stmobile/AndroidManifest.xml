@@ -2,20 +2,44 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Original flow stays intact (SplashActivity as the single launcher, original
-         playback/sign-in screens). The only added screen is the phone copy of the
-         original browse activity, skinny-adapted via stmobile resources. -->
+    <uses-sdk tools:overrideLibrary="
+        androidx.leanback.preference,
+        androidx.recommendation,
+        androidx.leanback,
+        com.google.android.exoplayer2.ext.leanback" />
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+
+    <!-- The original SplashActivity stays the single launcher: it initializes the
+         shared app state and routes to BrowseView, which the mobile build maps to
+         the phone browse screen. Only the two phone-rendered screens are added here,
+         each with its own AppCompat theme. -->
     <application
         android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileApplication"
         tools:node="merge"
         tools:replace="android:name">
 
         <activity
-            android:name="com.liskovsoft.smartyoutubetv2.mobile.browse.MobileBrowseActivity"
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileBrowseActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
             android:exported="false"
             android:launchMode="singleTop"
-            android:screenOrientation="portrait" />
+            android:screenOrientation="portrait"
+            android:theme="@style/App.Theme.Mobile" />
+
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileSignInActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait"
+            android:theme="@style/App.Theme.Mobile" />
 
     </application>
 

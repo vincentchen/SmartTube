@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mobile_chip_selected_text">#FFFFFF</color>
+    <color name="mobile_chip_selected_bg">#009688</color>
+    <color name="mobile_nav_unselected">#767676</color>
+    <color name="mobile_chip_unselected_text">#111111</color>
+    <color name="mobile_chip_unselected_bg">#E5E5E5</color>
+    <color name="mobile_meta_text">#767676</color>
+    <color name="mobile_thumb_placeholder">#E5E5E5</color>
+</resources>

@@ -13,10 +13,10 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelUploadsView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.app.views.WebBrowserView;
 import com.liskovsoft.smartyoutubetv2.common.prefs.RemoteControlData;
-import com.liskovsoft.smartyoutubetv2.mobile.browse.MobileBrowseActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.channeluploads.ChannelUploadsActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.AppDialogActivity;
@@ -71,9 +71,7 @@ public class MobileApplication extends MainApplication {
         viewManager.setRoot(MobileBrowseActivity.class);
         viewManager.register(BrowseView.class, MobileBrowseActivity.class);
         viewManager.register(PlaybackView.class, PlaybackActivity.class, MobileBrowseActivity.class);
-        // SignInView intentionally keeps the original registration from
-        // MainApplication: sign-in (including the 本机登录 action on the original
-        // sign-in page) runs through the existing flow unchanged.
+        viewManager.register(SignInView.class, MobileSignInActivity.class, MobileBrowseActivity.class);
         viewManager.register(SearchView.class, SearchTagsActivity.class, MobileBrowseActivity.class);
         viewManager.register(ChannelView.class, ChannelActivity.class, MobileBrowseActivity.class);
         viewManager.register(ChannelUploadsView.class, ChannelUploadsActivity.class, MobileBrowseActivity.class);

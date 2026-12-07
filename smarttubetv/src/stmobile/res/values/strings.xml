@@ -16,4 +16,8 @@
     <string name="mobile_category_for_you">For you</string>
     <string name="mobile_label_live">LIVE</string>
     <string name="mobile_home_empty">No videos yet. Pull to refresh or tap Retry.</string>
+    <string name="mobile_nav_home">Home</string>
+    <string name="mobile_nav_shorts">Shorts</string>
+    <string name="mobile_nav_subscriptions">Subscriptions</string>
+    <string name="mobile_nav_you">Settings</string>
 </resources>
