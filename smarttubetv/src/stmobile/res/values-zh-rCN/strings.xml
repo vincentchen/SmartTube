@@ -13,4 +13,7 @@
     <string name="mobile_signin_retry">重试</string>
     <string name="mobile_signin_success">登录成功</string>
     <string name="mobile_signin_no_browser">此设备没有可用浏览器。</string>
+    <string name="mobile_category_for_you">推荐</string>
+    <string name="mobile_label_live">直播</string>
+    <string name="mobile_home_empty">暂无视频，下拉刷新或点重试。</string>
 </resources>
