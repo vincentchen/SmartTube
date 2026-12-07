@@ -232,7 +232,9 @@ public class MobileSectionAdapter extends RecyclerView.Adapter<RecyclerView.View
                     ? item.cardImageUrl
                     : item.bgImageUrl;
 
-            Glide.with(mContext)
+            // Application context: Glide.with(activity) throws if the activity is
+            // already destroyed while a recycled holder is still binding.
+            Glide.with(mContext.getApplicationContext())
                     .load(thumbnailUrl)
                     .apply(mThumbnailOptions)
                     .into(mThumbnail);

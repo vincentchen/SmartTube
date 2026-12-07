@@ -18,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.SignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 
 /**
@@ -88,6 +89,15 @@ public class MobileSignInActivity extends AppCompatActivity implements SignInVie
         mSignInPresenter = SignInPresenter.instance(this);
         mSignInPresenter.setView(this);
         mSignInPresenter.onViewInitialized();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+
+        // Register as the top view (like LeanbackActivity does) so the ViewManager
+        // stack-based navigation recognizes this screen.
+        ViewManager.instance(this).addTop(this);
     }
 
     @Override

@@ -22,6 +22,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.errors.ErrorFragmentData
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.BrowsePresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.YTSignInPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
+import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
@@ -141,6 +142,12 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
     @Override
     protected void onResume() {
         super.onResume();
+
+        // Register as the top view (like LeanbackActivity does). Without this the
+        // ViewManager never recognizes this screen as the current BrowseView, so
+        // every presenter startView(BrowseView) call re-launches the activity and
+        // the list keeps resetting right after launch.
+        ViewManager.instance(this).addTop(this);
 
         mBrowsePresenter.onViewResumed();
         updateAccountButton();
@@ -287,7 +294,7 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
 
     @Override
     public void showError(ErrorFragmentData data) {
-        if (data == null) {
+        if (data == null || isDestroyed()) {
             return;
         }
 
@@ -347,6 +354,10 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
     // Rendering internals
 
     private void rebuild() {
+        if (isDestroyed()) {
+            return;
+        }
+
         mFlatItems.clear();
         mHeaderPositions.clear();
 
