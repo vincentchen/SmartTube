@@ -67,9 +67,12 @@ jobs:
           if-no-files-found: warn
 
       - name: Build with Gradle
-        # Build the TV and the phone flavor in a single invocation so the APKs of
-        # both flavors are available for the upload steps below.
-        run: ./gradlew clean assembleStbetaRelease assembleStmobileRelease
+        # The TV flavor keeps its Firebase/Crashlytics setup through google-services.json.
+        run: ./gradlew clean assembleStbetaRelease
+
+      - name: Build Mobile APK
+        # No clean here: the TV APKs produced by the previous step must survive for upload.
+        run: ./gradlew assembleStmobileRelease
 
       - name: VirusTotal Scan
         if: ${{ env.HAS_VT_KEY == 'true' }}

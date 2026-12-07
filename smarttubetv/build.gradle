@@ -31,8 +31,13 @@ if (keystorePropertiesFile.exists()) {
 }
 
 // The first letter of the flavor name must be in uppercase
-if (new File("${projectDir}/google-services.json").exists() && (getGradle().getStartParameter().getTaskRequests().toString().contains("Stbeta") ||
-        getGradle().getStartParameter().getTaskRequests().toString().contains("Ststable"))) {
+def requestedFlavors = getGradle().getStartParameter().getTaskRequests().toString()
+def hasTvFlavor = requestedFlavors.contains("Stbeta") || requestedFlavors.contains("Ststable")
+def hasMobileFlavor = requestedFlavors.contains("Stmobile")
+// google-services.json only declares the TV application ids. Applying the plugin to a
+// stmobile variant fails with "No matching client found for package name", so skip it
+// whenever the mobile flavor is part of the requested build.
+if (new File("${projectDir}/google-services.json").exists() && hasTvFlavor && !hasMobileFlavor) {
     // Google Services Gradle plugin (transforms google-services.json file)
     apply plugin: 'com.google.gms.google-services'
 
