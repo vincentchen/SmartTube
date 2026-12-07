@@ -12,6 +12,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.liskovsoft.sharedutils.mylogger.Log;
@@ -57,6 +58,19 @@ public class MobileSignInActivity extends AppCompatActivity implements SignInVie
         mWebView.getSettings().setJavaScriptEnabled(true);
         mWebView.getSettings().setDomStorageEnabled(true);
         mWebView.setWebViewClient(new WebViewClient());
+
+        // Back inside the activation/login pages must stay inside the WebView.
+        // Finishing here would destroy the presenter and cancel the sign-in polling.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (mWebView.canGoBack()) {
+                    mWebView.goBack();
+                } else {
+                    finish();
+                }
+            }
+        });
 
         if (browserButton != null) {
             browserButton.setOnClickListener(v -> openInBrowser());

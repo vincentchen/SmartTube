@@ -7,6 +7,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -45,6 +46,7 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
     private MobileCategoryAdapter mChipsAdapter;
     private RecyclerView mRecyclerView;
     private SwipeRefreshLayout mSwipeRefresh;
+    private RecyclerView mChipsView;
     private View mProgress;
     private View mErrorContainer;
     private TextView mError;
@@ -91,11 +93,22 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
         mRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
-                onListScrolled();
+                onListScrolled(dy);
+            }
+        });
+
+        // Phone behavior: back at the root exits the app. The TV flow instead moves
+        // the task to the background (minimizes) so casting/background playback can
+        // continue, which feels like the app randomly minimizing on a phone.
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                finishAndRemoveTask();
             }
         });
 
         RecyclerView chips = findViewById(R.id.chipsRecyclerView);
+        mChipsView = chips;
         chips.setLayoutManager(new LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false));
         mChipsAdapter = new MobileCategoryAdapter(this, this::focusSectionByIndex);
         chips.setAdapter(mChipsAdapter);
@@ -379,7 +392,17 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
         mRecyclerView.scrollToPosition(mHeaderPositions.get(index));
     }
 
-    private void onListScrolled() {
+    private void onListScrolled(int dy) {
+        // Auto-hide the category chips while scrolling down (like mobile app bars),
+        // bring them back when scrolling up.
+        if (mChipsView != null) {
+            if (dy > 8 && mChipsView.getVisibility() == View.VISIBLE) {
+                mChipsView.setVisibility(View.GONE);
+            } else if (dy < -8 && mChipsView.getVisibility() == View.GONE) {
+                mChipsView.setVisibility(View.VISIBLE);
+            }
+        }
+
         LinearLayoutManager layoutManager = (LinearLayoutManager) mRecyclerView.getLayoutManager();
         if (layoutManager == null) {
             return;

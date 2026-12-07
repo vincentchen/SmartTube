@@ -2,5 +2,5 @@
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="16dp" />
-    <solid android:color="#404040" />
+    <solid android:color="@color/mobile_chip_unselected_bg" />
 </shape>

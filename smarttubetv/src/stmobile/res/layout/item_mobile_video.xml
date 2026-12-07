@@ -80,6 +80,6 @@
         android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:maxLines="1"
-        android:textColor="#8A8A8A"
+        android:textColor="@color/mobile_meta_text"
         android:textSize="12sp" />
 </LinearLayout>
