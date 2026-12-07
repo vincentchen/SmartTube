@@ -79,6 +79,10 @@ jobs:
           done
 
       - name: Update Release Notes
+        # Only run when the scan actually produced a report. Without a
+        # VIRUS_TOTAL_API_KEY secret the scan steps above are skipped and
+        # vt_report.txt does not exist, which used to fail every release run.
+        if: steps.vt.outcome == 'success'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

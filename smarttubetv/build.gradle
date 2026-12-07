@@ -183,7 +183,9 @@ android {
             }
         }
         stmobile {
-            applicationId "com.liskovsoft.smartyoutubetv2.mobile"
+            // Same applicationId as the TV beta build: the mobile flavor is the same
+            // app with a phone-sized UI, not a separate app installed side by side.
+            applicationId "org.smarttube.beta"
             minSdkVersion 21
             targetSdkVersion project.properties.compileSdkVersion
 

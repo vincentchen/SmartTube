@@ -27,8 +27,10 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
     private static final String TAG = SignInFragment.class.getSimpleName();
     private static final int CONTINUE = 2;
     private static final int OPEN_BROWSER = 3;
+    private static final int LOCAL_LOGIN = 4;
     private SignInPresenter mSignInPresenter;
     private String mFullSignInUrl;
+    private String mSignInUrl;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -69,6 +71,7 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
         getGuidanceStylist().getTitleView().setText(userCode);
 
         mFullSignInUrl = fullSignInUrl != null ? fullSignInUrl : signInUrl;
+        mSignInUrl = signInUrl;
 
         Glide.with(getContext())
                 .load(Utils.toQrCodeLink(mFullSignInUrl))
@@ -111,8 +114,13 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
                 .id(OPEN_BROWSER)
                 .title(getString(R.string.login_from_browser))
                 .build();
+        GuidedAction localLogin = new GuidedAction.Builder()
+                .id(LOCAL_LOGIN)
+                .title(getString(R.string.local_login_action))
+                .build();
         actions.add(login);
         actions.add(openBrowser);
+        actions.add(localLogin);
     }
 
     @Override
@@ -122,6 +130,14 @@ public class SignInFragment extends GuidedStepSupportFragment implements SignInV
         } else if (action.getId() == OPEN_BROWSER) {
             if (mFullSignInUrl != null) {
                 Utils.openLinkExt(getContext(), mFullSignInUrl);
+            }
+        } else if (action.getId() == LOCAL_LOGIN) {
+            // On-device sign-in: open the plain activation page in the browser on this
+            // device and enter the code there. No second device / QR scan needed; the
+            // presenter keeps polling and closes this screen once activation completes.
+            String url = mSignInUrl != null ? mSignInUrl : mFullSignInUrl;
+            if (url != null) {
+                Utils.openLinkExt(getContext(), url);
             }
         }
     }

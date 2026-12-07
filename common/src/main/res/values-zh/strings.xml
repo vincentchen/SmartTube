@@ -623,6 +623,7 @@
     <string name="hide_watched_from_home">隐藏首页中已观看的视频</string>
     <string name="remote_control_permission">后台遥控需要悬浮窗权限</string>
     <string name="login_from_browser">从浏览器登录</string>
+    <string name="local_login_action">本机登录</string>
     <string name="disable_remote_history">使用遥控时禁用历史记录</string>
     <string name="keyboard_fix">防止确认键弹出键盘（G20s及其他型号）</string>
     <string name="nothing_found">未找到任何结果</string>

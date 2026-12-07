@@ -53,10 +53,15 @@ jobs:
         run: chmod +x gradlew
 
       - name: Lint with Gradle
-        # Lint the application module only. The vendored ExoPlayer modules contain
-        # pre-existing WrongConstant reports (e.g. extension-ffmpeg) that are unrelated
-        # to this project and used to abort the whole pipeline.
-        run: ./gradlew :smarttubetv:lintStbetaRelease
+        # Retry on transient failures (e.g. Maven Central HTTP 429 rate limiting).
+        run: |
+          attempt=1
+          until ./gradlew :smarttubetv:lintStbetaRelease; do
+            if [ $attempt -ge 3 ]; then exit 1; fi
+            attempt=$((attempt+1))
+            echo "Lint failed, retrying (attempt $attempt)..."
+            sleep 30
+          done
 
       - name: Upload Lint Report
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -68,11 +73,26 @@ jobs:
 
       - name: Build with Gradle
         # The TV flavor keeps its Firebase/Crashlytics setup through google-services.json.
-        run: ./gradlew clean assembleStbetaRelease
+        # Retry on transient failures (e.g. Maven Central HTTP 429 rate limiting).
+        run: |
+          attempt=1
+          until ./gradlew clean assembleStbetaRelease; do
+            if [ $attempt -ge 3 ]; then exit 1; fi
+            attempt=$((attempt+1))
+            echo "TV build failed, retrying (attempt $attempt)..."
+            sleep 30
+          done
 
       - name: Build Mobile APK
         # No clean here: the TV APKs produced by the previous step must survive for upload.
-        run: ./gradlew assembleStmobileRelease
+        run: |
+          attempt=1
+          until ./gradlew assembleStmobileRelease; do
+            if [ $attempt -ge 3 ]; then exit 1; fi
+            attempt=$((attempt+1))
+            echo "Mobile build failed, retrying (attempt $attempt)..."
+            sleep 30
+          done
 
       - name: VirusTotal Scan
         if: ${{ env.HAS_VT_KEY == 'true' }}

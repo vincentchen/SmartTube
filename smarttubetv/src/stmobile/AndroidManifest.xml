@@ -29,6 +29,16 @@
         tools:node="merge"
         tools:replace="android:name,android:theme">
 
+        <!-- Drop the TV launcher activities from the mobile build, so the phone shows
+             a single SmartTube icon instead of two launcher entries. -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivity"
+            tools:node="remove" />
+
+        <activity-alias
+            android:name="com.liskovsoft.smartyoutubetv2.tv.ui.main.SplashActivityAlt"
+            tools:node="remove" />
+
         <!-- Mobile launcher -->
         <activity
             android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileMainActivity"
