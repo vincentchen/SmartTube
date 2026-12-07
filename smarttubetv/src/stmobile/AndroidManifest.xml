@@ -50,6 +50,14 @@
             android:launchMode="singleTop"
             android:screenOrientation="portrait" />
 
+        <!-- Local (on-device) sign-in -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileSignInActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:screenOrientation="portrait" />
+
     </application>
 
 </manifest>
