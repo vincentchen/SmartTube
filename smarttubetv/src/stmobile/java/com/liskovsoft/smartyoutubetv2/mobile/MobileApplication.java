@@ -12,6 +12,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SignInView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.app.views.WebBrowserView;
+import com.liskovsoft.smartyoutubetv2.common.prefs.RemoteControlData;
 import com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.channeluploads.ChannelUploadsActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.AppDialogActivity;
@@ -40,6 +41,11 @@ public class MobileApplication extends MainApplication {
     @Override
     public void onCreate() {
         super.onCreate();
+
+        // The TV flow can move the whole task to the background when a cast/remote
+        // connection drops. On a phone that reads as the app randomly minimizing
+        // itself, so keep that behavior off in the mobile flavor.
+        RemoteControlData.instance(this).enableFinishOnDisconnect(false);
 
         ViewManager viewManager = ViewManager.instance(this);
 

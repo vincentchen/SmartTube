@@ -61,7 +61,9 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
 
     private int mFocusedSectionIndex = -1;
     private boolean mProgressShowing;
-    private Video mLastPaginatedVideo;
+    private String mLastPaginatedVideoId;
+    private int mLastPaginatedItemCount = -1;
+    private long mLastPaginationTimeMs;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -94,6 +96,16 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
             @Override
             public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
                 onListScrolled(dy);
+            }
+
+            @Override
+            public void onScrollStateChanged(RecyclerView recyclerView, int newState) {
+                // Focus a section only once scrolling settles. Firing onSectionFocused
+                // for every header passed during a fling makes the presenter dispose
+                // and restart section loads over and over.
+                if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                    focusSectionFromScroll();
+                }
             }
         });
 
@@ -392,6 +404,28 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
         mRecyclerView.scrollToPosition(mHeaderPositions.get(index));
     }
 
+    private void focusSectionFromScroll() {
+        LinearLayoutManager layoutManager = (LinearLayoutManager) mRecyclerView.getLayoutManager();
+        if (layoutManager == null) {
+            return;
+        }
+
+        int firstVisible = layoutManager.findFirstVisibleItemPosition();
+
+        int currentSection = -1;
+        for (int i = 0; i < mHeaderPositions.size(); i++) {
+            if (mHeaderPositions.get(i) <= firstVisible) {
+                currentSection = i;
+            } else {
+                break;
+            }
+        }
+
+        if (currentSection >= 0 && currentSection != mFocusedSectionIndex) {
+            focusSectionInternal(currentSection);
+        }
+    }
+
     private void onListScrolled(int dy) {
         // Auto-hide the category chips while scrolling down (like mobile app bars),
         // bring them back when scrolling up.
@@ -408,32 +442,25 @@ public class MobileBrowseActivity extends AppCompatActivity implements BrowseVie
             return;
         }
 
-        int firstVisible = layoutManager.findFirstVisibleItemPosition();
         int lastVisible = layoutManager.findLastVisibleItemPosition();
 
-        // Focus the section whose header is at (or above) the first visible item,
-        // mirroring the TV sidebar focus change that loads the section lazily.
-        int currentSection = -1;
-        for (int i = 0; i < mHeaderPositions.size(); i++) {
-            if (mHeaderPositions.get(i) <= firstVisible) {
-                currentSection = i;
-            } else {
-                break;
-            }
-        }
-
-        if (currentSection >= 0 && currentSection != mFocusedSectionIndex) {
-            focusSectionInternal(currentSection);
-        }
-
         // Pagination: continue the group of the last video when reaching the end.
-        if (lastVisible >= mFlatItems.size() - 2 && lastVisible >= 0) {
+        // Guarded by video id + list size + time so a group that appends nothing
+        // (or keeps re-emitting the same items) is not re-requested in a loop.
+        if (!mProgressShowing && lastVisible >= mFlatItems.size() - 2 && lastVisible >= 0) {
+            long now = System.currentTimeMillis();
+
             for (int i = Math.min(lastVisible, mFlatItems.size() - 1); i >= 0; i--) {
                 Object item = mFlatItems.get(i);
                 if (item instanceof Video) {
                     Video video = (Video) item;
-                    if (video != mLastPaginatedVideo) {
-                        mLastPaginatedVideo = video;
+                    boolean sameVideo = video.videoId != null && video.videoId.equals(mLastPaginatedVideoId);
+                    boolean sameSize = mFlatItems.size() == mLastPaginatedItemCount;
+
+                    if (!(sameVideo && sameSize) && now - mLastPaginationTimeMs > 1000) {
+                        mLastPaginatedVideoId = video.videoId;
+                        mLastPaginatedItemCount = mFlatItems.size();
+                        mLastPaginationTimeMs = now;
                         mBrowsePresenter.onScrollEnd(video);
                     }
                     break;
