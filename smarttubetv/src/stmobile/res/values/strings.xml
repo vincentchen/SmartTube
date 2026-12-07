@@ -1,19 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SmartTube Mobile</string>
-    <string name="browse_title">SmartTube</string>
-    <string name="mobile_welcome_description">A phone-friendly SmartTube build.</string>
-    <string name="mobile_open_browse">Browse videos</string>
-    <string name="mobile_signin_local">Sign in on this device</string>
-    <string name="mobile_account_signed_in">Signed in</string>
-    <string name="mobile_account_not_signed_in">Not signed in</string>
-    <string name="mobile_signin_waiting_code">Getting sign-in code…</string>
-    <string name="mobile_signin_enter_code">Enter this code on the activation page below and sign in with your Google account. No second device or QR scan is needed.</string>
-    <string name="mobile_signin_open_browser">Open in browser</string>
-    <string name="mobile_signin_retry">Retry</string>
-    <string name="mobile_signin_success">Signed in</string>
-    <string name="mobile_signin_no_browser">No browser available on this device.</string>
-    <string name="mobile_category_for_you">For you</string>
-    <string name="mobile_label_live">LIVE</string>
-    <string name="mobile_home_empty">No videos yet. Pull to refresh or tap Retry.</string>
 </resources>

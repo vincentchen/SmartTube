@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Phone adaptation of the original Leanback browse screen.
+         Names mirror the TV values; the stmobile flavor overrides them. -->
+    <dimen name="card_width">150dp</dimen>
+    <dimen name="card_height">84dp</dimen>
+    <dimen name="card_badge_text_size">12sp</dimen>
+    <dimen name="channel_card_width">170dp</dimen>
+
+    <!-- Expanded left headers width (270dp on TV). -->
+    <dimen name="lb_browse_headers_width">190dp</dimen>
+    <!-- Collapsed offset equals the expanded width, so the left category strip
+         fully hides behind the content instead of showing a sliver. -->
+    <dimen name="lb_browse_rows_margin_start">190dp</dimen>
+    <!-- Was 130dp: a huge empty area above the rows on a portrait phone. -->
+    <dimen name="lb_browse_rows_margin_top">16dp</dimen>
+    <dimen name="lb_browse_title_height">40dp</dimen>
+    <dimen name="lb_browse_title_icon_height">36dp</dimen>
+    <dimen name="lb_browse_header_text_size">16sp</dimen>
+    <dimen name="lb_browse_headers_vertical_spacing">14dp</dimen>
+
+    <!-- Vertical grids get more of the narrow phone width. -->
+    <dimen name="grid_horizontal_margin">12dp</dimen>
+</resources>

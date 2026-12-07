@@ -2,44 +2,21 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <uses-sdk tools:overrideLibrary="
-        androidx.leanback.preference,
-        androidx.recommendation,
-        androidx.leanback,
-        com.google.android.exoplayer2.ext.leanback" />
-
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.RECORD_AUDIO" />
-    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
-    <uses-feature
-        android:name="android.hardware.touchscreen"
-        android:required="false" />
-
-    <!-- The original SplashActivity stays the single launcher: it initializes the
-         shared app state and routes to BrowseView, which the mobile build maps to
-         the phone browse screen. Only the two phone-rendered screens are added here,
-         each with its own AppCompat theme. -->
+    <!-- The mobile flavor runs the original app flow unchanged (SplashActivity as the
+         single launcher, original browse/playback/sign-in screens). Only the
+         application class is swapped (Chinese locale + crash log) and the browse
+         screen is locked to portrait; phone adaptation itself is done with
+         resource overrides in res/values/dimens.xml. -->
     <application
         android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileApplication"
         tools:node="merge"
         tools:replace="android:name">
 
         <activity
-            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileBrowseActivity"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
-            android:exported="false"
-            android:launchMode="singleTop"
+            android:name="com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseActivity"
             android:screenOrientation="portrait"
-            android:theme="@style/App.Theme.Mobile" />
-
-        <activity
-            android:name="com.liskovsoft.smartyoutubetv2.mobile.MobileSignInActivity"
-            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
-            android:exported="false"
-            android:launchMode="singleTop"
-            android:screenOrientation="portrait"
-            android:theme="@style/App.Theme.Mobile" />
+            tools:node="merge"
+            tools:replace="android:screenOrientation" />
 
     </application>
 
