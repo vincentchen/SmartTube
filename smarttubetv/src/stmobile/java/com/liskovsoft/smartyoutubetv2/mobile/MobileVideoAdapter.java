@@ -1,25 +1,42 @@
 package com.liskovsoft.smartyoutubetv2.mobile;
 
+import android.content.Context;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
+
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-import com.liskovsoft.smartyoutubetv2.R;
-import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+
+import com.bumptech.glide.Glide;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItem;
+import com.liskovsoft.smartyoutubetv2.tv.R;
+
+import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Adapter for mobile video list in RecyclerView.
- * Displays video titles in a simple list format suitable for phones.
+ * Adapter that renders {@link MediaItem}s in a simple phone-friendly list.
  */
 public class MobileVideoAdapter extends RecyclerView.Adapter<MobileVideoAdapter.ViewHolder> {
-    private final List<Video> mVideos;
-    private final android.content.Context mContext;
+    private final Context mContext;
+    private final List<MediaItem> mItems = new ArrayList<>();
 
-    public MobileVideoAdapter(List<Video> videos, android.content.Context context) {
-        mVideos = videos;
+    public MobileVideoAdapter(Context context) {
         mContext = context;
+    }
+
+    public void setItems(List<MediaItem> items) {
+        mItems.clear();
+
+        if (items != null) {
+            mItems.addAll(items);
+        }
+
+        notifyDataSetChanged();
     }
 
     @NonNull
@@ -27,32 +44,47 @@ public class MobileVideoAdapter extends RecyclerView.Adapter<MobileVideoAdapter.
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(mContext)
                 .inflate(R.layout.item_mobile_video, parent, false);
+
         return new ViewHolder(view);
     }
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Video video = mVideos.get(position);
-        holder.bind(video);
+        holder.bind(mItems.get(position));
     }
 
     @Override
     public int getItemCount() {
-        return mVideos != null ? mVideos.size() : 0;
+        return mItems.size();
     }
 
-    public static class ViewHolder extends RecyclerView.ViewHolder {
-        private final TextView mTitleTextView;
+    class ViewHolder extends RecyclerView.ViewHolder {
+        private final ImageView mThumbnail;
+        private final TextView mTitle;
+        private final TextView mAuthor;
 
-        public ViewHolder(View view) {
+        ViewHolder(View view) {
             super(view);
-            mTitleTextView = view.findViewById(R.id.videoTitle);
+            mThumbnail = view.findViewById(R.id.videoThumbnail);
+            mTitle = view.findViewById(R.id.videoTitle);
+            mAuthor = view.findViewById(R.id.videoAuthor);
         }
 
-        public void bind(Video video) {
-            if (video != null) {
-                mTitleTextView.setText(video.getTitle());
+        void bind(MediaItem item) {
+            if (item == null) {
+                return;
             }
+
+            mTitle.setText(item.getTitle());
+            mAuthor.setText(item.getAuthor());
+
+            String thumbnailUrl = !TextUtils.isEmpty(item.getCardImageUrl())
+                    ? item.getCardImageUrl()
+                    : item.getBackgroundImageUrl();
+
+            Glide.with(mContext)
+                    .load(thumbnailUrl)
+                    .into(mThumbnail);
         }
     }
 }

@@ -15,7 +15,7 @@ public class GoogleSignInPresenter extends SignInPresenter {
     private static GoogleSignInPresenter sInstance;
     private final GoogleSignInService mSignInService;
     private Disposable mSignInAction;
-    private boolean mLocalLoginMode;
+    private Runnable mCallback;
 
     private GoogleSignInPresenter(Context context) {
         super(context);
@@ -47,15 +47,6 @@ public class GoogleSignInPresenter extends SignInPresenter {
     public void onViewInitialized() {
         super.onViewInitialized();
         RxHelper.disposeActions(mSignInAction);
-
-        if (mLocalLoginMode) {
-            // Local login mode: immediately complete sign-in
-            if (getView() != null) {
-                getView().close();
-            }
-            return;
-        }
-
         updateUserCode();
     }
 
@@ -64,10 +55,6 @@ public class GoogleSignInPresenter extends SignInPresenter {
         if (getView() != null) {
             getView().close();
         }
-    }
-
-    public void setLocalLoginMode(boolean localLoginMode) {
-        mLocalLoginMode = localLoginMode;
     }
 
     private void updateUserCode() {
@@ -86,18 +73,11 @@ public class GoogleSignInPresenter extends SignInPresenter {
                                 getView().close();
                             }
 
-                            // For local login, skip account selection
-                            if (mLocalLoginMode) {
-                                if (getView() != null) {
-                                    ((SignInView) getView()).onLocalLoginComplete();
-                                }
-                            } else {
-                                if (mCallback != null) {
-                                    mCallback.run();
-                                }
+                            if (mCallback != null) {
+                                mCallback.run();
                             }
                         }
-                );
+                 );
     }
 
     @Override

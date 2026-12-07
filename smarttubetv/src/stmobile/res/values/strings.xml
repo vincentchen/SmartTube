@@ -2,29 +2,6 @@
 <resources>
     <string name="app_name">SmartTube Mobile</string>
     <string name="browse_title">SmartTube</string>
-    <string name="search_hint">Search for videos</string>
-    <string name="global_search">GLOBALSEARCH</string>
-    <string name="no_search_results">No search results found</string>
-    <string name="error_fragment_message">An error occurred</string>
-    <string name="videos_loading_error">Failed to load videos. Please check your network connection.</string>
-    <string name="error_fragment">Error Fragment</string>
-    <string name="personal_settings">Personal Settings</string>
-    <string name="related_movies">Related Videos</string>
-    <string name="vertical_grid_title">Vertical Video Grid</string>
-    <string name="popular_header">Popular Videos</string>
-    <string name="more_samples">More Samples</string>
-    <string name="grid_view">Vertical Grid View</string>
-    <string name="error_fragment_title">Error</string>
-    <string name="dismiss_error">Dismiss</string>
-    <string name="watch_trailer_1">Watch trailer</string>
-    <string name="watch_trailer_2">FREE</string>
-    <string name="rent_1">Rent By Day</string>
-    <string name="rent_2">From $1.99</string>
-    <string name="buy_1">Buy and Own</string>
-    <string name="buy_2">AT $9.99</string>
-    <string name="queue_name">Play Queue</string>
-    <string name="no_title">No title</string>
-    <string name="text_search_results">Search results for %s</string>
-    <string name="text_post_results_title">Posts for %s</string>
-    <string name="text_no_results">No results</string>
-    <string name="error_message_network_needed">Oops, you need a network connection to do that!</string>
+    <string name="mobile_welcome_description">A phone-friendly SmartTube build.</string>
+    <string name="mobile_open_browse">Browse videos</string>
+</resources>

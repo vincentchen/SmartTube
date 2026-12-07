@@ -64,11 +64,9 @@ jobs:
           if-no-files-found: warn
 
       - name: Build with Gradle
-        run: ./gradlew clean assembleStbetaRelease
-
-      - name: Build Mobile Debug APK
-        if: always()
-        run: ./gradlew clean assembleStmobileRelease
+        # Build the TV and the phone flavor in a single invocation so the APKs of
+        # both flavors are available for the upload steps below.
+        run: ./gradlew clean assembleStbetaRelease assembleStmobileRelease
 
       - name: VirusTotal Scan
         if: ${{ env.HAS_VT_KEY == 'true' }}

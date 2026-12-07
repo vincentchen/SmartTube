@@ -68,3 +68,33 @@ allprojects {
         // }
     }
 }
+// ---------------------------------------------------------------------------
+// stmobile (phone) flavor configuration for git submodules.
+//
+// :youtubeapi and :appupdatechecker2 come from git submodules that are shared
+// with the upstream project, so their build scripts are not edited here.
+// Adding the flavor from the root build keeps the submodules untouched.
+// ---------------------------------------------------------------------------
+[':youtubeapi', ':appupdatechecker2'].each { path ->
+    project(path) {
+        plugins.withId('com.android.library') {
+            android {
+                flavorDimensions "default"
+
+                productFlavors {
+                    stmobile {}
+                }
+            }
+        }
+    }
+}
+
+// The youtubeapi submodule wires a JS engine per flavor, but it does not know
+// about stmobile yet. Use the same local j2v8 module as stbeta/ststable.
+project(':youtubeapi') {
+    afterEvaluate {
+        dependencies {
+            stmobileImplementation project(':j2v8')
+        }
+    }
+}

@@ -35,6 +35,16 @@ android {
     }
 
     testOptions.unitTests.includeAndroidResources = true
+
+    // gradle 4.6 migration: disable dimensions mechanism
+    flavorDimensions "default"
+
+    productFlavors {
+        stbeta {}
+        ststable {}
+        stfdroid {}
+        stmobile {}
+    }
 }
 
 dependencies {
