@@ -53,7 +53,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: Lint with Gradle
-        run: ./gradlew lintStbetaRelease
+        # Lint the application module only. The vendored ExoPlayer modules contain
+        # pre-existing WrongConstant reports (e.g. extension-ffmpeg) that are unrelated
+        # to this project and used to abort the whole pipeline.
+        run: ./gradlew :smarttubetv:lintStbetaRelease
 
       - name: Upload Lint Report
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
