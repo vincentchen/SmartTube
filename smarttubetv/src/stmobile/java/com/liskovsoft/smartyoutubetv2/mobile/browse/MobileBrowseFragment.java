@@ -3,7 +3,6 @@ package com.liskovsoft.smartyoutubetv2.mobile.browse;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewTreeObserver;
 
 import androidx.annotation.Nullable;
 import androidx.leanback.app.BrowseSupportFragment;
@@ -23,10 +22,13 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
  * original headers transition. The button icon is synced from the actual headers
  * transition state (listener + resume), so it cannot drift from the real state when
  * headers are shown/hidden by other paths (category tap, focus changes, restore).
- * Card sizes and other metrics come from the stmobile dimens overrides.
+ * The title bar is kept visible at discrete moments (section selection, headers
+ * transition end, resume) instead of the original auto-hide behavior; a permanent
+ * layout listener fighting the original visibility updates starves the main thread
+ * and must not be used. Card sizes and other metrics come from the stmobile dimens
+ * overrides.
  */
 public class MobileBrowseFragment extends BrowseFragment {
-    private ViewTreeObserver.OnGlobalLayoutListener mTitleVisibilityGuard;
 
     @Override
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
@@ -55,15 +57,6 @@ public class MobileBrowseFragment extends BrowseFragment {
             }
         });
 
-        // The original hides the title bar whenever the selected row is not the
-        // first one with content (updateTitleViewVisibility on selection/transition
-        // changes). On a phone the title bar must stay put, so re-assert its
-        // visibility whenever a layout pass finds it hidden.
-        if (getView() != null) {
-            mTitleVisibilityGuard = this::forceTitleVisibleIfHidden;
-            getView().getViewTreeObserver().addOnGlobalLayoutListener(mTitleVisibilityGuard);
-        }
-
         View toggle = getView() != null ? getView().findViewById(R.id.btnHeadersToggle) : null;
 
         if (toggle != null) {
@@ -75,27 +68,22 @@ public class MobileBrowseFragment extends BrowseFragment {
     }
 
     @Override
+    public void selectSection(int index, boolean focusOnContent) {
+        super.selectSection(index, focusOnContent);
+
+        // The original hides the title bar when the newly selected section is not
+        // the first with content; on a phone the title bar must stay put.
+        if (getView() != null) {
+            getView().post(this::forceTitleVisible);
+        }
+    }
+
+    @Override
     public void onResume() {
         super.onResume();
 
         syncMenuIcon(isShowingHeaders());
         forceTitleVisible();
-    }
-
-    @Override
-    public void onDestroyView() {
-        if (mTitleVisibilityGuard != null && getView() != null && getView().getViewTreeObserver().isAlive()) {
-            getView().getViewTreeObserver().removeOnGlobalLayoutListener(mTitleVisibilityGuard);
-            mTitleVisibilityGuard = null;
-        }
-
-        super.onDestroyView();
-    }
-
-    private void forceTitleVisibleIfHidden() {
-        if (getTitleView() != null && getTitleView().getVisibility() != View.VISIBLE) {
-            forceTitleVisible();
-        }
     }
 
     private void forceTitleVisible() {
