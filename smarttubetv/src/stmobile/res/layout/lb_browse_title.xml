@@ -9,5 +9,5 @@
     android:id="@+id/browse_title_group"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?android:attr/windowBackground"
+    android:background="@android:color/transparent"
     style="?attr/browseTitleViewStyle" />
