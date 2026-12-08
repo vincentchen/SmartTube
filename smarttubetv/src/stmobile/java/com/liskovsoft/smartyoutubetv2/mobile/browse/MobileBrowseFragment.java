@@ -3,9 +3,11 @@ package com.liskovsoft.smartyoutubetv2.mobile.browse;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 
 import androidx.annotation.Nullable;
 import androidx.leanback.app.BrowseSupportFragment;
+import androidx.leanback.widget.TitleViewAdapter;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -24,6 +26,7 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
  * Card sizes and other metrics come from the stmobile dimens overrides.
  */
 public class MobileBrowseFragment extends BrowseFragment {
+    private ViewTreeObserver.OnGlobalLayoutListener mTitleVisibilityGuard;
 
     @Override
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
@@ -48,8 +51,18 @@ public class MobileBrowseFragment extends BrowseFragment {
             @Override
             public void onHeadersTransitionStop(boolean withHeaders) {
                 syncMenuIcon(withHeaders);
+                forceTitleVisible();
             }
         });
+
+        // The original hides the title bar whenever the selected row is not the
+        // first one with content (updateTitleViewVisibility on selection/transition
+        // changes). On a phone the title bar must stay put, so re-assert its
+        // visibility whenever a layout pass finds it hidden.
+        if (getView() != null) {
+            mTitleVisibilityGuard = this::forceTitleVisibleIfHidden;
+            getView().getViewTreeObserver().addOnGlobalLayoutListener(mTitleVisibilityGuard);
+        }
 
         View toggle = getView() != null ? getView().findViewById(R.id.btnHeadersToggle) : null;
 
@@ -66,6 +79,33 @@ public class MobileBrowseFragment extends BrowseFragment {
         super.onResume();
 
         syncMenuIcon(isShowingHeaders());
+        forceTitleVisible();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (mTitleVisibilityGuard != null && getView() != null && getView().getViewTreeObserver().isAlive()) {
+            getView().getViewTreeObserver().removeOnGlobalLayoutListener(mTitleVisibilityGuard);
+            mTitleVisibilityGuard = null;
+        }
+
+        super.onDestroyView();
+    }
+
+    private void forceTitleVisibleIfHidden() {
+        if (getTitleView() != null && getTitleView().getVisibility() != View.VISIBLE) {
+            forceTitleVisible();
+        }
+    }
+
+    private void forceTitleVisible() {
+        if (getTitleView() != null) {
+            getTitleView().setVisibility(View.VISIBLE);
+        }
+
+        if (getTitleViewAdapter() != null) {
+            getTitleViewAdapter().updateComponentsVisibility(TitleViewAdapter.FULL_VIEW_VISIBLE);
+        }
     }
 
     private void syncMenuIcon(boolean headersShown) {
