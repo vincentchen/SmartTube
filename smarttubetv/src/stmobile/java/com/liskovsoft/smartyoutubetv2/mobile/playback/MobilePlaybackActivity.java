@@ -57,7 +57,10 @@ public class MobilePlaybackActivity extends PlaybackActivity {
             boolean isTap = event.getEventTime() - mTouchDownTime < TAP_TIMEOUT_MS
                     && Math.abs(event.getX() - mTouchDownX) < TAP_TOLERANCE_PX
                     && Math.abs(event.getY() - mTouchDownY) < TAP_TOLERANCE_PX;
-            boolean isVideoArea = event.getY() < getWindow().getDecorView().getHeight() * 0.6f;
+            // Only taps in the upper video area dismiss the panel. The bottom
+            // panel (including the speed button and its popup list) sits lower
+            // than this, and must never be closed by the tap-to-hide logic.
+            boolean isVideoArea = event.getY() < getWindow().getDecorView().getHeight() * 0.35f;
 
             if (isTap && isVideoArea) {
                 mPlaybackFragment.showControls(false);
