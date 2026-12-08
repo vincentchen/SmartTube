@@ -18,6 +18,7 @@ import android.view.animation.DecelerateInterpolator;
 public class MenuToggleView extends View {
     private final Paint mPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float mProgress; // 0 = horizontal bars (closed), 1 = vertical bars (open)
+    private boolean mOpen;
     private ValueAnimator mAnimator;
 
     public MenuToggleView(Context context) {
@@ -44,6 +45,11 @@ public class MenuToggleView extends View {
 
     public void setOpen(boolean open) {
         float target = open ? 1f : 0f;
+
+        if (open == mOpen && mProgress == target) {
+            return;
+        }
+        mOpen = open;
 
         if (mAnimator != null) {
             mAnimator.cancel();

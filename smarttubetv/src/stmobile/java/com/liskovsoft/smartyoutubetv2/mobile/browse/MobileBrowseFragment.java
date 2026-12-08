@@ -5,6 +5,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
+import androidx.leanback.app.BrowseSupportFragment;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -17,11 +18,12 @@ import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
  * original BrowsePresenter); the phone adaptations made here are hiding the left
  * category headers by default and wiring the title-bar menu button (added to the
  * copied title layout, on the same row as the search orb) to toggle them with the
- * original headers transition. Card sizes and other metrics come from the stmobile
- * dimens overrides.
+ * original headers transition. The button icon is synced from the actual headers
+ * transition state (listener + resume), so it cannot drift from the real state when
+ * headers are shown/hidden by other paths (category tap, focus changes, restore).
+ * Card sizes and other metrics come from the stmobile dimens overrides.
  */
 public class MobileBrowseFragment extends BrowseFragment {
-    private boolean mHeadersShown;
 
     @Override
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
@@ -33,21 +35,44 @@ public class MobileBrowseFragment extends BrowseFragment {
         setHeadersState(HEADERS_HIDDEN);
         setHeadersTransitionOnBackEnabled(false);
 
+        setBrowseTransitionListener(new BrowseSupportFragment.BrowseTransitionListener() {
+            @Override
+            public void onHeadersTransitionStart(boolean withHeaders) {
+                syncMenuIcon(withHeaders);
+
+                if (withHeaders) {
+                    scrollHeadersToTop();
+                }
+            }
+
+            @Override
+            public void onHeadersTransitionStop(boolean withHeaders) {
+                syncMenuIcon(withHeaders);
+            }
+        });
+
         View toggle = getView() != null ? getView().findViewById(R.id.btnHeadersToggle) : null;
 
         if (toggle != null) {
             toggle.setOnClickListener(v -> {
-                mHeadersShown = !mHeadersShown;
-                startHeadersTransition(mHeadersShown);
-
-                if (toggle instanceof MenuToggleView) {
-                    ((MenuToggleView) toggle).setOpen(mHeadersShown);
-                }
-
-                if (mHeadersShown) {
-                    scrollHeadersToTop();
-                }
+                startHeadersTransition(!isShowingHeaders());
+                syncMenuIcon(isShowingHeaders());
             });
+        }
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        syncMenuIcon(isShowingHeaders());
+    }
+
+    private void syncMenuIcon(boolean headersShown) {
+        View toggle = getView() != null ? getView().findViewById(R.id.btnHeadersToggle) : null;
+
+        if (toggle instanceof MenuToggleView) {
+            ((MenuToggleView) toggle).setOpen(headersShown);
         }
     }
 
