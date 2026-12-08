@@ -22,22 +22,16 @@
                 android:layout_height="match_parent" />
 
             <!-- Hamburger overlaid on the original title bar (top-left corner):
-                 toggles the left category headers. -->
-            <TextView
+                 toggles the left category headers. The 56dp-tall hit area keeps
+                 the glyph centered on the title row. -->
+            <com.liskovsoft.smartyoutubetv2.mobile.browse.MenuToggleView
                 android:id="@+id/btnHeadersToggle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="48dp"
+                android:layout_height="56dp"
                 android:layout_gravity="top|start"
-                android:layout_marginStart="8dp"
-                android:layout_marginTop="8dp"
                 android:background="@drawable/mobile_menu_bg"
-                android:paddingStart="12dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="12dp"
-                android:paddingBottom="8dp"
-                android:text="☰"
-                android:textColor="#FFFFFF"
-                android:textSize="20sp" />
+                android:clickable="true"
+                android:focusable="true" />
         </FrameLayout>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 

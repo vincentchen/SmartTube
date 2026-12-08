@@ -74,6 +74,11 @@ public class MobileBrowseActivity extends LeanbackActivity {
             // margin offsets; setHeadersState alone only flips flags and looks
             // like nothing happened.
             ((BrowseSupportFragment) fragment).startHeadersTransition(mHeadersShown);
+
+            View toggle = findViewById(R.id.btnHeadersToggle);
+            if (toggle instanceof MenuToggleView) {
+                ((MenuToggleView) toggle).setOpen(mHeadersShown);
+            }
         }
     }
 

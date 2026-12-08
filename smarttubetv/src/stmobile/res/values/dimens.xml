@@ -14,7 +14,7 @@
     <dimen name="lb_browse_rows_margin_start">190dp</dimen>
     <!-- Title (40dp) + gap above the rows instead of the TV 130dp offset, so the
          rows no longer overlap the title area. -->
-    <dimen name="lb_browse_rows_margin_top">56dp</dimen>
+    <dimen name="lb_browse_rows_margin_top">64dp</dimen>
     <!-- No shrink of the whole content area on touch devices. -->
     <item name="lb_browse_rows_scale" format="fraction" type="dimen">100%</item>
     <dimen name="lb_browse_title_height">40dp</dimen>
