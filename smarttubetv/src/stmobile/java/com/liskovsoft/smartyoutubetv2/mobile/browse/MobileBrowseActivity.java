@@ -41,7 +41,6 @@ public class MobileBrowseActivity extends LeanbackActivity {
     private BrowsePresenter mBrowsePresenter;
     private final ImageView[] mNavIcons = new ImageView[NAV_SECTION_IDS.length];
     private final TextView[] mNavLabels = new TextView[NAV_SECTION_IDS.length];
-    private boolean mHeadersShown;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -58,28 +57,6 @@ public class MobileBrowseActivity extends LeanbackActivity {
         }
 
         initBottomNav();
-
-        View headersToggle = findViewById(R.id.btnHeadersToggle);
-        if (headersToggle != null) {
-            headersToggle.setOnClickListener(v -> toggleHeaders());
-        }
-    }
-
-    private void toggleHeaders() {
-        androidx.fragment.app.Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.main_frame);
-
-        if (fragment instanceof BrowseSupportFragment) {
-            mHeadersShown = !mHeadersShown;
-            // startHeadersTransition runs the real slide animation and applies the
-            // margin offsets; setHeadersState alone only flips flags and looks
-            // like nothing happened.
-            ((BrowseSupportFragment) fragment).startHeadersTransition(mHeadersShown);
-
-            View toggle = findViewById(R.id.btnHeadersToggle);
-            if (toggle instanceof MenuToggleView) {
-                ((MenuToggleView) toggle).setOpen(mHeadersShown);
-            }
-        }
     }
 
     @Override

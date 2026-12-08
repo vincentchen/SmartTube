@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phone styling of the original title view internals: identical ids/structure
+  as the TV original, with the headers toggle button added at the start of the
+  same row that holds the badge/title and the search orb, so it is centered on
+  exactly the same line as the search button.
+-->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <com.liskovsoft.smartyoutubetv2.mobile.browse.MenuToggleView
+        android:id="@+id/btnHeadersToggle"
+        android:layout_width="52dp"
+        android:layout_height="52dp"
+        android:layout_gravity="center_vertical|start"
+        android:layout_marginStart="8dp"
+        android:background="@drawable/mobile_menu_bg"
+        android:clickable="true"
+        android:focusable="true" />
+
+    <ImageView
+        android:id="@+id/title_badge"
+        android:layout_width="wrap_content"
+        android:maxWidth="@dimen/lb_browse_title_icon_max_width"
+        android:adjustViewBounds="true"
+        android:layout_height="@dimen/lb_browse_title_icon_height"
+        android:layout_gravity="center_vertical|end"
+        android:src="@null"
+        android:visibility="gone"
+        style="?attr/browseTitleIconStyle"/>
+
+    <TextView
+        android:id="@+id/title_text"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/lb_browse_title_height"
+        android:layout_gravity="center_vertical|end"
+        style="?attr/browseTitleTextStyle"/>
+
+    <androidx.leanback.widget.SearchOrbView
+        android:id="@+id/title_orb"
+        android:layout_height="wrap_content"
+        android:layout_width="wrap_content"
+        android:transitionGroup="true"
+        android:layout_gravity="center_vertical|start"
+        android:visibility="invisible" />
+
+</merge>

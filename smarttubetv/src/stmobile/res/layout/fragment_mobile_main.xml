@@ -11,28 +11,11 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <FrameLayout
+        <fragment
+            android:id="@+id/main_frame"
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.browse.MobileBrowseFragment"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <fragment
-                android:id="@+id/main_frame"
-                android:name="com.liskovsoft.smartyoutubetv2.mobile.browse.MobileBrowseFragment"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent" />
-
-            <!-- Hamburger overlaid on the original title bar (top-left corner):
-                 toggles the left category headers. The 56dp-tall hit area keeps
-                 the glyph centered on the title row. -->
-            <com.liskovsoft.smartyoutubetv2.mobile.browse.MenuToggleView
-                android:id="@+id/btnHeadersToggle"
-                android:layout_width="48dp"
-                android:layout_height="56dp"
-                android:layout_gravity="top|start"
-                android:background="@drawable/mobile_menu_bg"
-                android:clickable="true"
-                android:focusable="true" />
-        </FrameLayout>
+            android:layout_height="match_parent" />
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
     <!-- Bottom navigation (YouTube-style). Items switch the original browse

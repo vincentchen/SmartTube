@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Phone styling of the original rows list: clip to the alignment padding so
+  scrolled content disappears at the title bar instead of drawing over it.
+-->
+<androidx.leanback.widget.VerticalGridView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/container_list"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="true"
+    style="?attr/rowsVerticalGridStyle" />
