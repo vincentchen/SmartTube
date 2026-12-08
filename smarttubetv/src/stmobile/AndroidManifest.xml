@@ -28,6 +28,18 @@
             android:screenOrientation="unspecified"
             android:theme="@style/App.Theme.Leanback.Preferences" />
 
+        <!-- Phone copy of the original playback activity: same attributes as the
+             original declaration, plus tap-to-hide-controls for touch. -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.playback.MobilePlaybackActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:launchMode="singleInstance"
+            android:resizeableActivity="true"
+            android:screenOrientation="unspecified"
+            android:showWhenLocked="true"
+            android:supportsPictureInPicture="true"
+            android:theme="@style/App.Theme.Leanback.Player" />
+
     </application>
 
 </manifest>

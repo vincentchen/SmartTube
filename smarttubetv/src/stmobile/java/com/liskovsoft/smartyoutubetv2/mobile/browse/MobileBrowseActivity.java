@@ -66,13 +66,14 @@ public class MobileBrowseActivity extends LeanbackActivity {
     }
 
     private void toggleHeaders() {
-        mHeadersShown = !mHeadersShown;
-
         androidx.fragment.app.Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.main_frame);
 
         if (fragment instanceof BrowseSupportFragment) {
-            ((BrowseSupportFragment) fragment).setHeadersState(
-                    mHeadersShown ? BrowseSupportFragment.HEADERS_ENABLED : BrowseSupportFragment.HEADERS_HIDDEN);
+            mHeadersShown = !mHeadersShown;
+            // startHeadersTransition runs the real slide animation and applies the
+            // margin offsets; setHeadersState alone only flips flags and looks
+            // like nothing happened.
+            ((BrowseSupportFragment) fragment).startHeadersTransition(mHeadersShown);
         }
     }
 
