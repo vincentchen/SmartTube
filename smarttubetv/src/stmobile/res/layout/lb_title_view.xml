@@ -1,46 +1,92 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  Phone styling of the original title view internals: identical ids/structure
-  as the TV original, with the headers toggle button added at the start of the
-  same row that holds the badge/title and the search orb, so it is centered on
-  exactly the same line as the search button.
--->
-<merge xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <com.liskovsoft.smartyoutubetv2.mobile.browse.MenuToggleView
-        android:id="@+id/btnHeadersToggle"
-        android:layout_width="52dp"
-        android:layout_height="52dp"
-        android:layout_gravity="center_vertical|start"
-        android:layout_marginStart="8dp"
-        android:background="@drawable/mobile_menu_bg"
-        android:clickable="true"
-        android:focusable="true" />
+<!-- MOD: add custom widgets to the title; phone flavor adds the headers
+     toggle button as the first item of the orb row, on the same line and
+     at the same size as the search/account orbs. -->
 
-    <ImageView
-        android:id="@+id/title_badge"
-        android:layout_width="wrap_content"
-        android:maxWidth="@dimen/lb_browse_title_icon_max_width"
-        android:adjustViewBounds="true"
-        android:layout_height="@dimen/lb_browse_title_icon_height"
-        android:layout_gravity="center_vertical|end"
-        android:src="@null"
-        android:visibility="gone"
-        style="?attr/browseTitleIconStyle"/>
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+       xmlns:app="http://schemas.android.com/apk/res-auto">
 
-    <TextView
-        android:id="@+id/title_text"
-        android:layout_width="wrap_content"
-        android:layout_height="@dimen/lb_browse_title_height"
-        android:layout_gravity="center_vertical|end"
-        style="?attr/browseTitleTextStyle"/>
+    <include layout="@layout/lb_title_view_logo"/>
 
-    <androidx.leanback.widget.SearchOrbView
-        android:id="@+id/title_orb"
-        android:layout_height="wrap_content"
-        android:layout_width="wrap_content"
-        android:transitionGroup="true"
-        android:layout_gravity="center_vertical|start"
-        android:visibility="invisible" />
+    <!-- MOD: add additional buttons -->
+    <LinearLayout android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal"
+                  android:layout_gravity="center_vertical|start">
+        <com.liskovsoft.smartyoutubetv2.mobile.browse.MenuToggleView
+            android:id="@+id/btnHeadersToggle"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_gravity="center_vertical"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/mobile_menu_bg"
+            android:clickable="true"
+            android:focusable="true"
+            android:nextFocusRight="@id/title_orb"
+            android:transitionGroup="true" />
 
+        <androidx.leanback.widget.SearchOrbView
+            android:id="@+id/title_orb"
+            android:layout_height="wrap_content"
+            android:layout_width="wrap_content"
+            android:transitionGroup="true"
+            android:layout_gravity="center_vertical|start"
+            android:nextFocusLeft="@id/btnHeadersToggle"
+            android:nextFocusRight="@id/account_orb"
+            android:visibility="invisible" />
+
+        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.search.LongClickSearchOrbView
+            android:id="@+id/account_orb"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:transitionGroup="true"
+            android:layout_marginStart="@dimen/search_bar_right_items_margin"
+            android:nextFocusLeft="@id/title_orb"
+            android:nextFocusRight="@id/language_orb"
+            app:searchOrbIcon="@drawable/browse_title_account"
+            app:searchOrbColor="@color/orb_color"
+            app:searchOrbBrightColor="@color/orb_bright_color"
+            app:searchOrbIconColor="@color/orb_icon_color"
+            android:visibility="gone" />
+
+        <androidx.leanback.widget.SearchOrbView
+            android:id="@+id/language_orb"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:transitionGroup="true"
+            android:layout_marginStart="@dimen/search_bar_right_items_margin"
+            android:nextFocusLeft="@id/account_orb"
+            android:nextFocusRight="@id/exit_pip"
+            app:searchOrbIcon="@drawable/search_bar_language_orb"
+            app:searchOrbColor="@color/orb_color"
+            app:searchOrbBrightColor="@color/orb_bright_color"
+            app:searchOrbIconColor="@color/orb_icon_color"
+            android:visibility="gone" />
+
+        <androidx.leanback.widget.SearchOrbView
+            android:id="@+id/exit_pip"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:transitionGroup="true"
+            android:layout_marginStart="@dimen/search_bar_right_items_margin"
+            android:nextFocusLeft="@id/language_orb"
+            app:searchOrbIcon="@drawable/browse_title_pip"
+            app:searchOrbColor="@color/orb_color"
+            app:searchOrbBrightColor="@color/orb_bright_color"
+            app:searchOrbIconColor="@color/orb_icon_color"
+            android:visibility="gone" />
+
+        <com.liskovsoft.smartyoutubetv2.tv.ui.widgets.marqueetextviewcompat.TitleMarqueeTextViewCompat
+            android:id="@+id/pip_title"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/search_bar_right_items_margin"
+            android:layout_gravity="center_vertical"
+            android:maxWidth="@dimen/pip_title_max_width"
+            android:textSize="@dimen/pip_title_size"
+            style="?attr/browseTitleTextStyle"
+            android:ellipsize="marquee"
+            android:visibility="gone" />
+    </LinearLayout>
 </merge>

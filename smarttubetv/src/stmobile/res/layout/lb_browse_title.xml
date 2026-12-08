@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Phone styling of the original browse title: opaque window background so
-  content scrolling underneath the title bar disappears behind it instead
-  of drawing through the title area.
+  Phone styling of the original browse title: identical to the TV original
+  (NavigateTitleView with its account/language orbs), plus an opaque window
+  background so content scrolling underneath disappears behind the title bar
+  instead of drawing through it.
 -->
-<androidx.leanback.widget.TitleView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.liskovsoft.smartyoutubetv2.tv.ui.widgets.browse.NavigateTitleView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/browse_title_group"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

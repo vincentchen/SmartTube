@@ -2,8 +2,10 @@ package com.liskovsoft.smartyoutubetv2.mobile.browse;
 
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.ui.browse.BrowseFragment;
@@ -41,7 +43,43 @@ public class MobileBrowseFragment extends BrowseFragment {
                 if (toggle instanceof MenuToggleView) {
                     ((MenuToggleView) toggle).setOpen(mHeadersShown);
                 }
+
+                if (mHeadersShown) {
+                    scrollHeadersToTop();
+                }
             });
         }
+    }
+
+    private void scrollHeadersToTop() {
+        if (getHeadersSupportFragment() == null || getHeadersSupportFragment().getView() == null) {
+            return;
+        }
+
+        View headersRoot = getHeadersSupportFragment().getView();
+        headersRoot.post(() -> {
+            RecyclerView headersList = findRecyclerView(headersRoot);
+
+            if (headersList != null) {
+                headersList.scrollToPosition(0);
+            }
+        });
+    }
+
+    private RecyclerView findRecyclerView(View view) {
+        if (view instanceof RecyclerView) {
+            return (RecyclerView) view;
+        }
+
+        if (view instanceof ViewGroup) {
+            for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+                RecyclerView found = findRecyclerView(((ViewGroup) view).getChildAt(i));
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+
+        return null;
     }
 }
