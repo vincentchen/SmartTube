@@ -17,6 +17,17 @@
             android:launchMode="singleTop"
             android:screenOrientation="portrait" />
 
+        <!-- Phone copy of the original dialog activity: same attributes as the
+             original declaration, plus tap-outside-to-dismiss for touch. -->
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.mobile.dialogs.MobileAppDialogActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:noHistory="true"
+            android:screenOrientation="unspecified"
+            android:theme="@style/App.Theme.Leanback.Preferences" />
+
     </application>
 
 </manifest>

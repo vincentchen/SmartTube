@@ -15,11 +15,12 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.app.views.WebBrowserView;
+import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.RemoteControlData;
 import com.liskovsoft.smartyoutubetv2.mobile.browse.MobileBrowseActivity;
+import com.liskovsoft.smartyoutubetv2.mobile.dialogs.MobileAppDialogActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.channel.ChannelActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.channeluploads.ChannelUploadsActivity;
-import com.liskovsoft.smartyoutubetv2.tv.ui.dialogs.AppDialogActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackActivity;
 import com.liskovsoft.smartyoutubetv2.tv.ui.main.MainApplication;
 import com.liskovsoft.smartyoutubetv2.tv.ui.search.tags.SearchTagsActivity;
@@ -64,6 +65,10 @@ public class MobileApplication extends MainApplication {
         // itself, so keep that behavior off in the mobile flavor.
         RemoteControlData.instance(this).enableFinishOnDisconnect(false);
 
+        // Remember the last selected account instead of asking on every launch
+        // (the account can still be switched manually from the original settings).
+        AccountsData.instance(this).selectAccountOnBoot(false);
+
         installCrashLogging();
 
         ViewManager viewManager = ViewManager.instance(this);
@@ -77,7 +82,7 @@ public class MobileApplication extends MainApplication {
         viewManager.register(SearchView.class, SearchTagsActivity.class, MobileBrowseActivity.class);
         viewManager.register(ChannelView.class, ChannelActivity.class, MobileBrowseActivity.class);
         viewManager.register(ChannelUploadsView.class, ChannelUploadsActivity.class, MobileBrowseActivity.class);
-        viewManager.register(AppDialogView.class, AppDialogActivity.class, MobileBrowseActivity.class);
+        viewManager.register(AppDialogView.class, MobileAppDialogActivity.class, MobileBrowseActivity.class);
         viewManager.register(WebBrowserView.class, WebBrowserActivity.class, MobileBrowseActivity.class);
     }
 

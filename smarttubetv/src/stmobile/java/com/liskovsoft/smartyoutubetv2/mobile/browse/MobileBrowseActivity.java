@@ -9,6 +9,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
+import androidx.leanback.app.BrowseSupportFragment;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
@@ -40,6 +41,7 @@ public class MobileBrowseActivity extends LeanbackActivity {
     private BrowsePresenter mBrowsePresenter;
     private final ImageView[] mNavIcons = new ImageView[NAV_SECTION_IDS.length];
     private final TextView[] mNavLabels = new TextView[NAV_SECTION_IDS.length];
+    private boolean mHeadersShown;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -56,6 +58,22 @@ public class MobileBrowseActivity extends LeanbackActivity {
         }
 
         initBottomNav();
+
+        View headersToggle = findViewById(R.id.btnHeadersToggle);
+        if (headersToggle != null) {
+            headersToggle.setOnClickListener(v -> toggleHeaders());
+        }
+    }
+
+    private void toggleHeaders() {
+        mHeadersShown = !mHeadersShown;
+
+        androidx.fragment.app.Fragment fragment = getSupportFragmentManager().findFragmentById(R.id.main_frame);
+
+        if (fragment instanceof BrowseSupportFragment) {
+            ((BrowseSupportFragment) fragment).setHeadersState(
+                    mHeadersShown ? BrowseSupportFragment.HEADERS_ENABLED : BrowseSupportFragment.HEADERS_HIDDEN);
+        }
     }
 
     @Override
