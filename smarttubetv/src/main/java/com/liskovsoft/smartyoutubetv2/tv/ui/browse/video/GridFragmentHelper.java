@@ -11,6 +11,7 @@ import android.view.WindowManager;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.VideoGroup;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.PhoneMode;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.tv.R;
 import com.liskovsoft.smartyoutubetv2.tv.adapter.VideoGroupObjectAdapter;
@@ -60,6 +61,12 @@ public class GridFragmentHelper {
     }
 
     private static float getMaxColsNumFloatInt(Context context, int cardWidthResId, float cardScale) {
+        // Phone build: grids are always a single vertical column (the home feed,
+        // subscriptions, etc.), sized portrait-width rather than the TV width.
+        if (PhoneMode.isEnabled()) {
+            return 1f;
+        }
+
         float uiScale = MainUIData.instance(context).getUIScale();
 
         Resources res = context.getResources();

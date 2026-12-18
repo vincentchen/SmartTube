@@ -15,6 +15,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.SearchView;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ViewManager;
 import com.liskovsoft.smartyoutubetv2.common.app.views.WebBrowserView;
+import com.liskovsoft.smartyoutubetv2.common.misc.PhoneMode;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
 import com.liskovsoft.smartyoutubetv2.common.prefs.RemoteControlData;
 import com.liskovsoft.smartyoutubetv2.mobile.browse.MobileBrowseActivity;
@@ -56,6 +57,8 @@ public class MobileApplication extends MainApplication {
 
     @Override
     public void onCreate() {
+        PhoneMode.setEnabled(true);
+
         super.onCreate();
 
         forceChineseLocale();

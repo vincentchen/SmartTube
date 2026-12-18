@@ -2,8 +2,8 @@
 <resources>
     <!-- Phone adaptation of the original Leanback browse screen.
          Names mirror the TV values; the stmobile flavor overrides them. -->
-    <dimen name="card_width">320dp</dimen>
-    <dimen name="card_height">248dp</dimen>
+    <dimen name="card_width">292dp</dimen>
+    <dimen name="card_height">226dp</dimen>
     <dimen name="card_badge_text_size">12sp</dimen>
     <dimen name="channel_card_width">170dp</dimen>
 
