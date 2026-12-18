@@ -28,4 +28,20 @@
 
     <!-- Side margin of phone grids; also subtracted from the full-width card size. -->
     <dimen name="grid_horizontal_margin">8dp</dimen>
+
+    <!-- Phone playback bottom overlay: the TV 56dp side safe-area and
+         thumbnail sizing squeeze the title/description card on portrait
+         phones. Keep phone margins compact so title, metadata and controls
+         use nearly the full screen width. -->
+    <dimen name="lb_playback_transport_controlbar_margin_start">0dp</dimen>
+    <dimen name="lb_playback_transport_image_height">96dp</dimen>
+    <dimen name="lb_playback_transport_image_margin_end">12dp</dimen>
+    <dimen name="lb_details_description_title_text_size">24sp</dimen>
+    <dimen name="lb_details_description_title_resized_text_size">22sp</dimen>
+    <dimen name="lb_details_description_subtitle_text_size">14sp</dimen>
+    <dimen name="lb_details_description_title_line_spacing">30dp</dimen>
+    <dimen name="lb_details_description_under_title_baseline_margin">20dp</dimen>
+    <dimen name="lb_details_description_under_subtitle_baseline_margin">20dp</dimen>
+    <integer name="lb_details_description_title_max_lines">3</integer>
+    <integer name="lb_details_description_subtitle_max_lines">3</integer>
 </resources>
