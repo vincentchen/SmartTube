@@ -24,6 +24,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      # The job adds an "upstream" remote for yuliskov/SmartTube; without this
+      # gh would infer that remote and try to publish the release there.
+      GH_REPO: ${{ github.repository }}
       HAS_SIGNING_KEY: ${{ secrets.SIGNING_KEY != '' }}
 
     steps:
