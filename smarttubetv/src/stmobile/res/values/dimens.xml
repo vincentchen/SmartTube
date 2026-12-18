@@ -26,6 +26,6 @@
     <dimen name="lb_basic_card_info_height">68dp</dimen>
     <dimen name="lb_basic_card_title_text_size">16sp</dimen>
 
-    <!-- Vertical grids get more of the narrow phone width. -->
-    <dimen name="grid_horizontal_margin">12dp</dimen>
+    <!-- Side margin of phone grids; also subtracted from the full-width card size. -->
+    <dimen name="grid_horizontal_margin">8dp</dimen>
 </resources>

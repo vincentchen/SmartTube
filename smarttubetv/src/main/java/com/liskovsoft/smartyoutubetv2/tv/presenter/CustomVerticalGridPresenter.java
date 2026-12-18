@@ -1,14 +1,19 @@
 package com.liskovsoft.smartyoutubetv2.tv.presenter;
 
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import androidx.leanback.widget.VerticalGridPresenter;
+import androidx.leanback.widget.VerticalGridView;
+import com.liskovsoft.smartyoutubetv2.common.misc.PhoneMode;
+import com.liskovsoft.smartyoutubetv2.tv.ui.browse.video.GridFragmentHelper;
 import com.liskovsoft.smartyoutubetv2.tv.util.ViewUtil;
 
 public class CustomVerticalGridPresenter extends VerticalGridPresenter {
     private final int mLayoutResId;
     private final int mRootResId;
+    private boolean mFillPhoneWidth;
 
     public CustomVerticalGridPresenter() {
         this(-1, -1);
@@ -19,6 +24,37 @@ public class CustomVerticalGridPresenter extends VerticalGridPresenter {
 
         mLayoutResId = layoutResId;
         mRootResId = rootResId;
+    }
+
+    /**
+     * Phone build only: let a single-column video grid span the screen width.
+     */
+    public void setFillPhoneWidth(boolean fillPhoneWidth) {
+        mFillPhoneWidth = fillPhoneWidth;
+    }
+
+    @Override
+    protected void initializeGridViewHolder(ViewHolder vh) {
+        super.initializeGridViewHolder(vh);
+
+        if (mFillPhoneWidth && PhoneMode.isEnabled() && vh.getGridView() != null) {
+            // The TV layout uses 56dp side padding and a wrap_content grid that is
+            // centered, which leaves big empty bars next to a single phone column.
+            // Make the grid match the parent and use the same small side margin as
+            // the phone card width calculation.
+            VerticalGridView grid = vh.getGridView();
+            ViewGroup.LayoutParams lp = grid.getLayoutParams();
+
+            if (lp != null) {
+                lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+                lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                grid.setLayoutParams(lp);
+            }
+
+            int sideMarginPx = GridFragmentHelper.getPhoneGridSideMarginPx(grid.getContext());
+            grid.setPadding(sideMarginPx, grid.getPaddingTop(), sideMarginPx, grid.getPaddingBottom());
+            grid.setGravity(Gravity.START | Gravity.TOP);
+        }
     }
 
     /**

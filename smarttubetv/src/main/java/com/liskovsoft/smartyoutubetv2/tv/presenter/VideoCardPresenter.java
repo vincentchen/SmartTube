@@ -21,6 +21,7 @@ import com.bumptech.glide.request.target.Target;
 import com.liskovsoft.sharedutils.helpers.Helpers;
 import com.liskovsoft.sharedutils.mylogger.Log;
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.misc.PhoneMode;
 import com.liskovsoft.smartyoutubetv2.common.prefs.MainUIData;
 import com.liskovsoft.smartyoutubetv2.common.utils.ClickbaitRemover;
 import com.liskovsoft.smartyoutubetv2.tv.R;
@@ -43,6 +44,19 @@ public class VideoCardPresenter extends LongClickPresenter {
     private int mThumbQuality;
     private int mWidth;
     private int mHeight;
+    private final boolean mFillPhoneWidth;
+
+    public VideoCardPresenter() {
+        this(false);
+    }
+
+    /**
+     * @param fillPhoneWidth phone build only: make the card span the feed width
+     *                       (single-column vertical grid) instead of a fixed bucket width
+     */
+    public VideoCardPresenter(boolean fillPhoneWidth) {
+        mFillPhoneWidth = fillPhoneWidth;
+    }
 
     @Override
     public ViewHolder onCreateViewHolder(ViewGroup parent) {
@@ -195,6 +209,10 @@ public class VideoCardPresenter extends LongClickPresenter {
     }
     
     protected Pair<Integer, Integer> getCardDimensPx(Context context) {
+        if (mFillPhoneWidth && PhoneMode.isEnabled()) {
+            return GridFragmentHelper.getPhoneVideoCardDimensPx(context);
+        }
+
         return GridFragmentHelper.getCardDimensPx(context, R.dimen.card_width, R.dimen.card_height, MainUIData.instance(context).getVideoGridScale());
     }
 

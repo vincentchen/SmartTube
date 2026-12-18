@@ -61,19 +61,19 @@ public class GridFragmentHelper {
     }
 
     private static float getMaxColsNumFloatInt(Context context, int cardWidthResId, float cardScale) {
-        // Phone build: grids are always a single vertical column (the home feed,
-        // subscriptions, etc.), sized portrait-width rather than the TV width.
-        if (PhoneMode.isEnabled()) {
-            return 1f;
-        }
-
-        float uiScale = MainUIData.instance(context).getUIScale();
-
         Resources res = context.getResources();
+        float uiScale = MainUIData.instance(context).getUIScale();
         int displayWidthPx;
 
-        // Take into the account screen orientation (e.g. when running on phone)
-        if (VERSION.SDK_INT >= 30 && Helpers.isCutoutMode(context)) {
+        if (PhoneMode.isEnabled()) {
+            // Phone build: regular video grids (home, subscriptions, ...) are a
+            // single vertical column. Other grids (e.g. Shorts) still use the
+            // normal multi-column calculation, based on the actual portrait width.
+            if (cardWidthResId == R.dimen.card_width) {
+                return 1f;
+            }
+            displayWidthPx = getPhoneScreenWidthPx(context);
+        } else if (VERSION.SDK_INT >= 30 && Helpers.isCutoutMode(context)) {
             // Take into the account screen cutout/notch area
             Rect bounds = context.getSystemService(WindowManager.class)
                     .getCurrentWindowMetrics().getBounds();
@@ -90,6 +90,38 @@ public class GridFragmentHelper {
 
         // Get into consideration space from grid sides
         return (displayWidthPx - displayWidthPx * 0.1f * uiScale) / (cardWidthPx + cardSpacingPx);
+    }
+
+    /**
+     * Portrait screen width in pixels. Used by the phone build to size cards to
+     * the actual available width instead of static width buckets.
+     */
+    private static int getPhoneScreenWidthPx(Context context) {
+        if (VERSION.SDK_INT >= 30) {
+            WindowManager windowManager = context.getSystemService(WindowManager.class);
+            if (windowManager != null) {
+                Rect bounds = windowManager.getCurrentWindowMetrics().getBounds();
+                return Math.min(bounds.width(), bounds.height());
+            }
+        }
+
+        DisplayMetrics displayMetrics = context.getResources().getDisplayMetrics();
+        return Math.min(displayMetrics.widthPixels, displayMetrics.heightPixels);
+    }
+
+    /**
+     * Phone build: a regular video card spanning the content width (screen width
+     * minus the grid side margins), with a 16:9 thumbnail.
+     */
+    public static int getPhoneGridSideMarginPx(Context context) {
+        return context.getResources().getDimensionPixelSize(R.dimen.grid_horizontal_margin);
+    }
+
+    public static Pair<Integer, Integer> getPhoneVideoCardDimensPx(Context context) {
+        int sideMarginPx = getPhoneGridSideMarginPx(context);
+        int widthPx = Math.max(1, getPhoneScreenWidthPx(context) - sideMarginPx * 2);
+        int heightPx = Math.round(widthPx * 9f / 16f);
+        return new Pair<>(widthPx, heightPx);
     }
 
     public static Pair<Integer, Integer> getCardDimensPx(Context context, int cardWidthResId, int cardHeightResId, float cardScale) {
