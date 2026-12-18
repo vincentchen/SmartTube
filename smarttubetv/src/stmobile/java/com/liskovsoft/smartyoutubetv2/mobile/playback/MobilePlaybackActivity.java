@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.service.VideoStateService;
@@ -100,12 +101,13 @@ public class MobilePlaybackActivity extends PlaybackActivity {
 
         if (action == MotionEvent.ACTION_UP
                 && mWasOverlayShownAtDown && mPlaybackFragment != null) {
-            // Only taps in the upper video area dismiss the panel. The bottom
-            // panel (including its buttons and popups) sits lower than this,
-            // and must never be closed by the tap-to-hide logic.
-            boolean isVideoArea = event.getY() < getWindow().getDecorView().getHeight() * 0.35f;
+            // Any tap outside the bottom controls popup hides it. Using the
+            // popup's real bounds (instead of a fixed top part of the screen)
+            // lets all surrounding video area dismiss the panel while taps on
+            // the panel itself (buttons, seek bar, title) leave it open.
+            boolean isOutsidePopup = !isInsidePlaybackPopup(event.getRawX(), event.getRawY());
 
-            if (isTap(event) && isVideoArea) {
+            if (isTap(event) && isOutsidePopup) {
                 mPlaybackFragment.showControls(false);
             }
 
@@ -113,6 +115,61 @@ public class MobilePlaybackActivity extends PlaybackActivity {
         }
 
         return handled;
+    }
+
+    private boolean isInsidePlaybackPopup(float rawX, float rawY) {
+        View decor = getWindow().getDecorView();
+        View transportRow = findViewWithId(decor, R.id.transport_row);
+
+        if (transportRow == null) {
+            return false;
+        }
+
+        // Use the whole controls row (title/description + transport controls),
+        // not just the transport part, as the popup area.
+        View popup = transportRow;
+
+        while (popup.getParent() instanceof ViewGroup) {
+            View parent = (View) popup.getParent();
+
+            if (parent instanceof RecyclerView) {
+                break;
+            }
+
+            popup = parent;
+        }
+
+        if (!popup.isShown()) {
+            return false;
+        }
+
+        Rect popupRect = new Rect();
+
+        if (!popup.getGlobalVisibleRect(popupRect)) {
+            return false;
+        }
+
+        return popupRect.contains((int) rawX, (int) rawY);
+    }
+
+    private View findViewWithId(View view, int id) {
+        if (view.getId() == id) {
+            return view;
+        }
+
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = findViewWithId(group.getChildAt(i), id);
+
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+
+        return null;
     }
 
     private boolean isTap(MotionEvent event) {
