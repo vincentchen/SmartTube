@@ -1,0 +1,222 @@
+name: Sync upstream & publish release
+
+on:
+  schedule:
+    # Daily check for a new upstream release tag (02:00 UTC = 10:00 Beijing).
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Build and publish even if the upstream tag is already synced and released'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream-release
+  cancel-in-progress: false
+
+jobs:
+  sync-build-publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HAS_SIGNING_KEY: ${{ secrets.SIGNING_KEY != '' }}
+
+    steps:
+      - name: Checkout mobile branch
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: master
+          fetch-depth: 0
+          submodules: recursive
+
+      - name: Find latest upstream tag
+        id: upstream
+        run: |
+          set -euo pipefail
+          git remote add upstream https://github.com/yuliskov/SmartTube.git 2>/dev/null \
+            || git remote set-url upstream https://github.com/yuliskov/SmartTube.git
+          git fetch --tags --force --no-recurse-submodules upstream
+          # Numeric version tags such as 32.99; ignore beta/latest/mobile-* tags.
+          LATEST_TAG=$(git tag --list | grep -E '^[0-9]+(\.[0-9]+)+$' | sort -V | tail -n 1)
+          if [ -z "$LATEST_TAG" ]; then
+            echo "::error::No numeric upstream version tag found"
+            exit 1
+          fi
+          echo "Latest upstream tag: $LATEST_TAG"
+          echo "tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Merge upstream tag into mobile branch
+        id: merge
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git merge-base --is-ancestor "refs/tags/$UPSTREAM_TAG" HEAD; then
+            echo "HEAD already contains upstream tag $UPSTREAM_TAG"
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+          else
+            git merge --no-edit -m "Merge upstream $UPSTREAM_TAG into mobile" "refs/tags/$UPSTREAM_TAG"
+            echo "merged=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check whether build and release are needed
+        id: sync
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          MERGED: ${{ steps.merge.outputs.merged }}
+          FORCE: ${{ inputs.force }}
+        run: |
+          set -euo pipefail
+          VERSION=$(grep 'versionName' smarttubetv/build.gradle | head -n 1 | awk -F'"' '{print $2}')
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not read versionName from smarttubetv/build.gradle"
+            exit 1
+          fi
+          RELEASE_TAG="mobile-${VERSION}"
+          COMMIT=$(git rev-parse HEAD)
+          BUILD=true
+
+          if [ "$MERGED" != "true" ] && [ "$FORCE" != "true" ]; then
+            if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+              ASSET_COUNT=$(gh release view "$RELEASE_TAG" --json assets --jq '.assets | length')
+              # 4 mobile APKs + 1 TV beta ARM64 APK.
+              if [ "$ASSET_COUNT" -ge 5 ]; then
+                BUILD=false
+              fi
+            fi
+          fi
+
+          echo "Version: $VERSION, release tag: $RELEASE_TAG, build: $BUILD"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "commit=$COMMIT" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD" >> "$GITHUB_OUTPUT"
+
+          if [ "$BUILD" = "false" ]; then
+            {
+              echo "### Up to date"
+              echo
+              echo "Upstream tag \`$UPSTREAM_TAG\` is already merged and release \`$RELEASE_TAG\` already has its APKs."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Check signing configuration
+        if: steps.sync.outputs.build == 'true' && env.HAS_SIGNING_KEY != 'true'
+        run: |
+          echo "::error::Signing secrets are required to publish installable APKs: SIGNING_KEY, KEY_STORE_PASSWORD, ALIAS, KEY_PASSWORD."
+          exit 1
+
+      - name: Set up JDK 17
+        if: steps.sync.outputs.build == 'true'
+        uses: actions/setup-java@be666c2fcd27ec809703dec50e508c2fdc7f6654 # v5.2.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
+
+      - name: Configure Build Signing
+        if: steps.sync.outputs.build == 'true'
+        run: |
+          echo "storePassword=${{ secrets.KEY_STORE_PASSWORD }}" > keystore.properties
+          echo "keyAlias=${{ secrets.ALIAS }}" >> keystore.properties
+          echo "keyPassword=${{ secrets.KEY_PASSWORD }}" >> keystore.properties
+          echo "storeFile=${{ github.workspace }}/key.jks" >> keystore.properties
+          echo "${{ secrets.SIGNING_KEY }}" | base64 --decode > "${{ github.workspace }}/key.jks"
+
+      - name: Update submodules after merge
+        if: steps.sync.outputs.build == 'true'
+        run: |
+          git submodule sync --recursive
+          git submodule update --init --recursive
+
+      - name: Grant Gradle permissions
+        if: steps.sync.outputs.build == 'true'
+        run: chmod +x gradlew
+
+      - name: Build TV release APKs
+        if: steps.sync.outputs.build == 'true'
+        run: |
+          attempt=1
+          until ./gradlew clean assembleStbetaRelease; do
+            if [ $attempt -ge 3 ]; then exit 1; fi
+            attempt=$((attempt+1))
+            echo "TV build failed, retrying (attempt $attempt)..."
+            sleep 30
+          done
+
+      - name: Build Mobile release APKs
+        if: steps.sync.outputs.build == 'true'
+        run: |
+          attempt=1
+          until ./gradlew assembleStmobileRelease; do
+            if [ $attempt -ge 3 ]; then exit 1; fi
+            attempt=$((attempt+1))
+            echo "Mobile build failed, retrying (attempt $attempt)..."
+            sleep 30
+          done
+
+      - name: Verify APK signatures
+        if: steps.sync.outputs.build == 'true'
+        run: |
+          set -euo pipefail
+          APKSIGNER=$(find "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "::error::apksigner not found in Android SDK build-tools"
+            exit 1
+          fi
+          for apk in \
+            smarttubetv/build/outputs/apk/stmobile/release/*.apk \
+            smarttubetv/build/outputs/apk/stbeta/release/*_arm64-v8a.apk; do
+            echo "Verifying $apk"
+            "$APKSIGNER" verify --print-certs "$apk" >/dev/null
+          done
+
+      - name: Push merged branch
+        if: steps.sync.outputs.build == 'true' && steps.merge.outputs.merged == 'true'
+        run: |
+          git push origin HEAD:master
+
+      - name: Publish GitHub release
+        if: steps.sync.outputs.build == 'true'
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          VERSION: ${{ steps.sync.outputs.version }}
+          RELEASE_TAG: ${{ steps.sync.outputs.release_tag }}
+          COMMIT: ${{ steps.sync.outputs.commit }}
+        run: |
+          set -euo pipefail
+          ASSETS=(
+            smarttubetv/build/outputs/apk/stmobile/release/*.apk
+            smarttubetv/build/outputs/apk/stbeta/release/*_arm64-v8a.apk
+          )
+          ls -lh "${ASSETS[@]}"
+          cat > release-notes.md <<EOF
+          Automatic mobile build synced from upstream tag \`$UPSTREAM_TAG\`.
+
+          - Version: \`$VERSION\`
+          - Commit: \`$COMMIT\`
+          - Assets: 4 signed mobile APKs (ARM64, ARMv7, x86, universal) and the TV beta ARM64 APK.
+          EOF
+          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$RELEASE_TAG" --title "SmartTube Mobile $VERSION" --notes-file release-notes.md
+          else
+            gh release create "$RELEASE_TAG" "${ASSETS[@]}" \
+              --title "SmartTube Mobile $VERSION" \
+              --notes-file release-notes.md \
+              --target "$COMMIT"
+          fi
+          {
+            echo "### Published release"
+            echo
+            echo "Release: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${RELEASE_TAG}"
+            echo
+            echo "ARM64 mobile APK: https://github.com/${GITHUB_REPOSITORY}/releases/download/${RELEASE_TAG}/SmartTube_mobile_${VERSION}_arm64-v8a.apk"
+          } >> "$GITHUB_STEP_SUMMARY"
