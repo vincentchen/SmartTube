@@ -115,6 +115,7 @@
                  every player button at once. Keep the docks scrollable so no
                  button is cut in half, and leave the info text pinned at the end. -->
             <HorizontalScrollView
+                android:id="@+id/controls_dock"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -122,13 +123,7 @@
                 android:overScrollMode="never"
                 android:focusable="false"
                 android:clipToPadding="false"
-                android:requiresFadingEdge="horizontal" >
-
-                <FrameLayout
-                    android:id="@+id/controls_dock"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </HorizontalScrollView>
+                android:requiresFadingEdge="horizontal" />
 
             <RelativeLayout android:id="@+id/additional_info"
                             android:layout_width="wrap_content"
@@ -169,6 +164,7 @@
                       tools:ignore="RtlHardcoded" >
 
             <HorizontalScrollView
+                android:id="@+id/secondary_controls_dock"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
@@ -176,14 +172,7 @@
                 android:overScrollMode="never"
                 android:focusable="false"
                 android:clipToPadding="false"
-                android:requiresFadingEdge="horizontal" >
-
-                <FrameLayout
-                    android:id="@+id/secondary_controls_dock"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" >
-                </FrameLayout>
-            </HorizontalScrollView>
+                android:requiresFadingEdge="horizontal" />
 
             <RelativeLayout android:id="@+id/time_info"
                             android:layout_width="wrap_content"

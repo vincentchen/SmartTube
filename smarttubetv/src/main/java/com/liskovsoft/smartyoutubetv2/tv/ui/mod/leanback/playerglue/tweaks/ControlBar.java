@@ -20,6 +20,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 
+import com.liskovsoft.smartyoutubetv2.common.misc.PhoneMode;
+
 import java.util.ArrayList;
 
 class ControlBar extends LinearLayout {
@@ -127,6 +129,15 @@ class ControlBar extends LinearLayout {
 
     @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        if (PhoneMode.isEnabled()) {
+            // The phone player docks are HorizontalScrollViews: the viewport
+            // limits what is visible, not this bar. With AT_MOST the bar would
+            // first be clamped to the screen and then the negative center
+            // margins below would shrink it under its children, clipping (or
+            // completely hiding) buttons. Measure the full content instead.
+            widthMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+        }
+
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
         if (mChildMarginFromCenter <= 0) {
             return;

@@ -1,5 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.mobile.dialogs;
 
+import android.app.Fragment;
+import android.app.FragmentManager;
 import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -55,28 +57,63 @@ public class MobileAppDialogActivity extends MotherActivity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent event) {
-        // Touch outside the dialog actions dismisses it (phone habit), unless this
-        // is an overlay dialog over playback.
-        if (event.getActionMasked() == MotionEvent.ACTION_DOWN
-                && mFragment != null && !mFragment.isOverlay()) {
-            View fragmentView = mFragment.getView();
+        // Touch outside the visible dialog content dismisses it (phone habit).
+        // Use the topmost child dialog: a long-text popup (e.g. video info over
+        // playback) has no action list, only its message text, while the list
+        // of the dialog underneath still fills the screen.
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && mFragment != null) {
+            View dialogView = getTopmostDialogView();
 
-            if (fragmentView != null) {
-                RecyclerView actionsView = findFirstRecyclerView(fragmentView);
+            if (dialogView != null) {
+                Rect contentRect = new Rect();
 
-                if (actionsView != null) {
-                    Rect actionsRect = new Rect();
-                    actionsView.getGlobalVisibleRect(actionsRect);
-
-                    if (!actionsRect.contains((int) event.getRawX(), (int) event.getRawY())) {
-                        finish();
-                        return true;
-                    }
+                if (findDialogContentRect(dialogView, contentRect)
+                        && !contentRect.contains((int) event.getRawX(), (int) event.getRawY())) {
+                    dismissTopmostDialog();
+                    return true;
                 }
             }
         }
 
         return super.dispatchTouchEvent(event);
+    }
+
+    private View getTopmostDialogView() {
+        View topView = mFragment.getView();
+        FragmentManager fragmentManager = mFragment.getChildFragmentManager();
+
+        if (fragmentManager != null) {
+            java.util.List<Fragment> fragments = fragmentManager.getFragments();
+            for (int i = fragments.size() - 1; i >= 0; i--) {
+                Fragment fragment = fragments.get(i);
+                if (fragment != null && fragment.isVisible() && fragment.getView() != null) {
+                    topView = fragment.getView();
+                    break;
+                }
+            }
+        }
+
+        return topView;
+    }
+
+    private boolean findDialogContentRect(View root, Rect outRect) {
+        View message = root.findViewById(android.R.id.message);
+        if (message != null && message.getVisibility() == View.VISIBLE
+                && message.getGlobalVisibleRect(outRect)) {
+            return true;
+        }
+
+        RecyclerView actionsView = findFirstRecyclerView(root);
+        return actionsView != null && actionsView.getVisibility() == View.VISIBLE
+                && actionsView.getGlobalVisibleRect(outRect);
+    }
+
+    private void dismissTopmostDialog() {
+        if (mFragment.canGoBack()) {
+            mFragment.goBack();
+        } else {
+            finish();
+        }
     }
 
     private RecyclerView findFirstRecyclerView(View view) {
